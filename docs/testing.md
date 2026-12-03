@@ -1,4 +1,4 @@
-# Phase 1の検証
+# Phase 1・Phase 2の検証
 
 この手順はZunda Darkの配色確認用です。`fixtures/theme-preview/` のファイルは実行やビルドを目的としません。
 
@@ -27,6 +27,16 @@ pnpm audit
 
 Vue、PHP、YAML、SQLなどの配色は、利用中の言語拡張機能とその文法・Semantic Token対応状況によって変わります。必要な言語モードが表示されない場合は、VS Codeの言語モードを確認してください。検証用ファイルの実行は不要です。
 
+## Zunda Roomの目視検証
+
+1. Extension Development HostのExplorerに「Zunda Room」が表示されることを確認し、展開します。強制的な通知やエディター上のオーバーレイがないことも確認します。
+2. 透過ドット絵、壁・床・影が表示され、約8秒周期で短いまばたきと耳の動きがあることを確認します。左端に黒い帯がなく、背景と床が左右の端まで届き、キャラクターが中央にあることを確認します。サイドバーの幅を変えても左右の余白が均等で、画像がぼやけず、横スクロールが出ないことを確認します。
+3. Viewを折りたたむと描画が停止し、再度開くと待機アニメーションが再開することを確認します。Viewの移動・非表示・再表示も試します。
+4. Zunda Dark以外のライト・ダーク・ハイコントラストテーマで背景とキャラクターの見え方を確認します。OSの「視差効果を減らす」などのreduced-motion設定を有効にした場合、静止フレームになることを確認します。
+5. 「Developer: Open Webview Developer Tools」でCSP違反、JavaScriptエラー、外部通信がないことを確認します。Zunda Darkが引き続き選択できることも確認します。
+
+Webview内にはJavaScriptやメッセージ通信を置いていません。ユニットテストはView登録、PNGの寸法と足元位置、CSSの基本レイアウト、CSP、表示・非表示と破棄時の処理を確認します。GUIでの見え方と実際のCSP違反の有無は目視で確認してください。
+
 ## VSIXをローカルにインストールして確認
 
 ```bash
@@ -36,5 +46,7 @@ pnpm package
 プロジェクト直下に `zunda-code-0.0.1.vsix` が生成されます。拡張機能ビューのメニューから「Install from VSIX...」を選び、このファイルを指定してください。インストール後は別のフォルダーを開き、テーマ一覧から「Zunda Dark」を選んでください。目視検証にはこのプロジェクトの `fixtures/theme-preview/` を開いても構いません。
 
 `publisher` の `zunda-code-local` はローカル検証に必要な仮IDです。正式な公開IDではありません。`pnpm package` はVSIXを生成するだけで、Marketplaceへの公開は行いません。配布物には `fixtures/`、テスト、開発設定を含めません。生成したVSIXはGitの管理対象から除外しています。
+
+`unzip -Z1 zunda-code-0.0.1.vsix` で配布内容を確認できます。Phase 2では `extension/dist/webview/style.css` と `extension/assets/sprites/idle-placeholder.png` が含まれることを確認してください。
 
 ライセンスとリポジトリURLは未決定のため、パッケージ時はその確認を明示的に省略しています。`@vscode/vsce` の推移依存にある `minimatch` は、既知の脆弱性を避けるため修正版へ固定しています。公開準備時には正式な情報と依存関係を再確認します。

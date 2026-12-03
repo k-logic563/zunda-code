@@ -1,15 +1,17 @@
 # アーキテクチャ
 
-## 現在（Phase 1）
+## 現在（Phase 1・Phase 2）
 
-- `themes/zunda-dark.json`: Workbench、TextMate、Semantic Tokenの色を定義する静的テーマ。
-- `package.json`: `contributes.themes`でテーマを登録する。VSIX生成ツールが`main`とともに要求する`activationEvents`は空配列とし、起動イベントは登録しない。
-- `src/extension.ts`: 将来の拡張用に最小のエントリーポイントを置く。現在はイベント購読、コマンド、設定変更を行わない。
-- `scripts/build.mjs`: esbuildでExtension Host向けのCommonJSを生成する。テーマJSONは静的ファイルとして読み込まれる。
-- `tests/theme.test.ts`: テーマ登録、色形式、主要な文字色のコントラストを検証する。
+- `themes/zunda-dark.json`: Workbench、TextMate、Semantic Tokenの色を定義する静的テーマ。Viewとは独立して利用できる。
+- `package.json`: `contributes.themes`と`contributes.views.explorer`を登録する。VS Code 1.96ではView表示時の起動イベントが自動推論されるため、`activationEvents`は空配列のままとする。
+- `src/extension.ts`: Extension Hostの起動時にZunda RoomのProviderを1回登録し、DisposableをExtensionContextへ登録する。起動時の通知や設定変更は行わない。
+- `src/providers/zunda-room-provider.ts`: Webview ViewのHTML、CSP、ローカルリソース制限と表示状態を管理する。非表示時にHTMLを空にし、再表示時に生成し直す。
+- `src/webview/style.css`: Webview既定のbody余白をリセットし、部屋の背景、床、影、スプライトの待機アニメーションを描画する。VS Codeのテーマ変数を使用する。
+- `assets/sprites/idle-placeholder.png`: 48×48pxを4フレーム並べた透過PNG。独自の検証用仮素材。
+- `scripts/build.mjs`: Extension Host用CommonJSとWebview用CSSを別々にビルドし、両方をwatchする。
 
-テーマの選択ではExtension Hostの起動を必要としません。外部通信やユーザーデータの処理はありません。
+Webview内のJavaScript、メッセージ通信、タイマー、外部通信はありません。`retainContextWhenHidden`は無効です。テーマの選択だけではView用Providerは起動しません。
 
 ## 将来構想（未実装）
 
-Phase 2以降でExtension、Core、Presentation、Assetの各レイヤーを必要に応じて追加します。Webview、状態管理、開発イベントの購読は現段階には含めません。
+Phase 3以降でCore Layerの状態管理と開発イベント連携を追加します。セリフ、操作への反応、正式なキャラクター素材はさらに後のPhaseで扱います。

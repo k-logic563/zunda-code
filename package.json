@@ -14,6 +14,15 @@
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "zundaCode.room",
+          "name": "Zunda Room",
+          "type": "webview"
+        }
+      ]
+    },
     "themes": [
       {
         "label": "Zunda Dark",

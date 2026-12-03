@@ -777,9 +777,9 @@ pnpm build
 
 ## 24. Project Status
 
-Current Phase: Phase 1 — Not Started
+Current Phase: Phase 2 — 実装中（GUI検証待ち）
 
-本プロジェクトは初期設計段階である。
+Phase 1の開発基盤とZunda Dark、Phase 2のZunda Room表示基盤を実装した。両PhaseともGUIでの完了条件は未検証であり、完了扱いにしない。
 
 本ドキュメントに記載された機能は、実装済みであることを意味しない。
 
