@@ -1,0 +1,8 @@
+{
+  "name": "Zunda Dark",
+  "version": 1,
+  "enabled": true,
+  "notes": null,
+  "colors": ["#191F1A", "#9CCC65"],
+  "preview": { "count": 3, "contrast": 4.5 }
+}

@@ -1,0 +1,9 @@
+# YAML: keys, scalars, booleans, numbers, comments, and punctuation.
+theme:
+  name: Zunda Dark
+  enabled: true
+  contrastTarget: 4.5
+  colors:
+    - '#191F1A'
+    - '#9CCC65'
+  metadata: { phase: 1, status: preview }

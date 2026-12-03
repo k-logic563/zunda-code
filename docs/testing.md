@@ -1,0 +1,40 @@
+# Phase 1の検証
+
+この手順はZunda Darkの配色確認用です。`fixtures/theme-preview/` のファイルは実行やビルドを目的としません。
+
+## 自動テスト
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm format:check
+pnpm audit
+```
+
+`tests/theme.test.ts` はテーマJSONの読み込み、拡張機能への登録、必須キー、色値の形式、Semantic Highlighting、主要な文字色と背景色のコントラストを確認します。実際のVS Code画面の表示や各言語の文法解析は自動テストの対象外です。
+
+## Extension Development Hostでの目視検証
+
+1. このプロジェクトをVS Codeで開き、F5キーで「Run Zunda Code」を起動します。起動前に `pnpm build` が実行されます。
+2. 起動したExtension Development Hostで「Preferences: Color Theme」を開き、「Zunda Dark」を選びます。テーマが自動適用されないことも確認します。
+3. `fixtures/theme-preview/` を開き、TypeScript、JavaScript、PHP、HTML、CSS、Vue、JSON、Markdown、YAML、SQL、Shell Scriptの各ファイルを順に表示します。
+4. 文字列、数値、キーワード、コメント、演算子、関数、クラス、型、変数、引数、プロパティの見分けやすさを確認します。検索・選択・カーソル行・エラーや警告の表示も確認します。
+5. `sample.ts` と `sample.js` では「Developer: Inspect Editor Tokens and Scopes」でTextMateとSemantic Tokenの適用状態を確認します。Semantic Highlightingは対応言語サービスの解析後に現れます。
+6. Explorer、タブ、ステータスバー、パネル、ターミナル、設定UI、検索結果、Quick Pick、通知などの背景・文字・選択状態を確認します。
+
+Vue、PHP、YAML、SQLなどの配色は、利用中の言語拡張機能とその文法・Semantic Token対応状況によって変わります。必要な言語モードが表示されない場合は、VS Codeの言語モードを確認してください。検証用ファイルの実行は不要です。
+
+## VSIXをローカルにインストールして確認
+
+```bash
+pnpm package
+```
+
+プロジェクト直下に `zunda-code-0.0.1.vsix` が生成されます。拡張機能ビューのメニューから「Install from VSIX...」を選び、このファイルを指定してください。インストール後は別のフォルダーを開き、テーマ一覧から「Zunda Dark」を選んでください。目視検証にはこのプロジェクトの `fixtures/theme-preview/` を開いても構いません。
+
+`publisher` の `zunda-code-local` はローカル検証に必要な仮IDです。正式な公開IDではありません。`pnpm package` はVSIXを生成するだけで、Marketplaceへの公開は行いません。配布物には `fixtures/`、テスト、開発設定を含めません。生成したVSIXはGitの管理対象から除外しています。
+
+ライセンスとリポジトリURLは未決定のため、パッケージ時はその確認を明示的に省略しています。`@vscode/vsce` の推移依存にある `minimatch` は、既知の脆弱性を避けるため修正版へ固定しています。公開準備時には正式な情報と依存関係を再確認します。

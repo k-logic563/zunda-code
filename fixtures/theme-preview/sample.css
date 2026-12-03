@@ -1,0 +1,17 @@
+/* CSS: selectors, custom properties, property names, values, and functions. */
+:root {
+  --accent: #9ccc65;
+  --surface: #202820;
+}
+
+.preview > h1 {
+  color: var(--accent);
+  font-weight: 700;
+  margin: 0.75rem 0;
+}
+
+button:hover,
+button:focus-visible {
+  background: rgb(156 204 101 / 25%);
+  border: 1px solid var(--accent);
+}
