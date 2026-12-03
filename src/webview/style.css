@@ -13,6 +13,7 @@ body {
 }
 
 .room {
+  --sprite-size: 128px;
   position: relative;
   box-sizing: border-box;
   width: 100%;
@@ -43,61 +44,26 @@ body {
   height: 100%;
 }
 
-.shadow {
-  position: absolute;
-  width: 64px;
-  height: 6px;
-  margin-top: 90px;
-  border-radius: 50%;
-  background: var(--vscode-descriptionForeground, currentColor);
-  opacity: 0.23;
-}
-
 .sprite-window {
   position: relative;
   flex: none;
-  width: 96px;
-  height: 96px;
+  width: var(--sprite-size);
+  height: var(--sprite-size);
   overflow: hidden;
 }
 
 .sprite-sheet {
   display: block;
-  width: 384px;
-  height: 96px;
+  width: calc(var(--sprite-size) * 4);
+  height: var(--sprite-size);
   max-width: none;
   max-height: none;
   image-rendering: pixelated;
-  animation: idle 8s steps(1, end) infinite;
 }
 
-@keyframes idle {
-  0%,
-  74%,
-  79%,
-  100% {
-    transform: translateX(0);
-  }
-  75%,
-  78% {
-    transform: translateX(-96px);
-  }
-  88%,
-  93% {
-    transform: translateX(-192px);
-  }
-  94%,
-  97% {
-    transform: translateX(-288px);
-  }
-}
-
-@media (max-width: 112px) {
-  .sprite-window {
-    transform: scale(0.75);
-  }
-  .shadow {
-    transform: scale(0.75);
+@media (max-width: 144px), (max-height: 160px) {
+  .room {
+    --sprite-size: 64px;
   }
 }
 

@@ -14,7 +14,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   const provider = new ZundaRoomProvider(
     vscode.Uri.joinPath(styleRoot, 'style.css'),
-    vscode.Uri.joinPath(spriteRoot, 'idle-placeholder.png'),
+    vscode.Uri.joinPath(spriteRoot, 'zundamon', 'idle.png'),
     [styleRoot, spriteRoot],
   );
 

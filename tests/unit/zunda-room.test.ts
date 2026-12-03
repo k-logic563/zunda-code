@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import type * as vscode from 'vscode';
 import { describe, expect, it } from 'vitest';
+import { createIdleAnimationCss } from '../../src/webview/animation.mts';
 import {
   createRoomHtml,
   ZundaRoomProvider,
@@ -17,6 +18,9 @@ const manifest = JSON.parse(
   };
   activationEvents: string[];
 };
+const spriteManifest = JSON.parse(
+  readFileSync(resolve(root, 'assets/sprites/zundamon/manifest.json'), 'utf8'),
+) as unknown;
 
 function fakeUri(value: string): vscode.Uri {
   return { toString: () => value } as vscode.Uri;
@@ -77,7 +81,7 @@ describe('Zunda Room', () => {
     const spriteRoot = fakeUri('vscode-resource:/assets/sprites');
     const provider = new ZundaRoomProvider(
       fakeUri('vscode-resource:/dist/webview/style.css'),
-      fakeUri('vscode-resource:/assets/sprites/idle-placeholder.png'),
+      fakeUri('vscode-resource:/assets/sprites/zundamon/idle.png'),
       [styleRoot, spriteRoot],
     );
     const room = fakeView();
@@ -88,6 +92,7 @@ describe('Zunda Room', () => {
       localResourceRoots: [styleRoot, spriteRoot],
     });
     expect(room.webview.html).toContain('class="sprite-sheet"');
+    expect(room.webview.html).not.toContain('class="shadow"');
     expect(room.listenerCounts()).toEqual([1, 1]);
 
     room.setVisible(false);
@@ -127,46 +132,88 @@ describe('Zunda Room', () => {
     expect(css).toMatch(/html,\s*body\s*\{[^}]*box-sizing:\s*border-box;/);
     expect(css).toMatch(/\.room\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;/);
     expect(css).toMatch(
-      /\.sprite-window\s*\{[^}]*width:\s*96px;[^}]*height:\s*96px;/,
+      /\.sprite-window\s*\{[^}]*width:\s*var\(--sprite-size\);[^}]*height:\s*var\(--sprite-size\);/,
     );
+    expect(css).toContain('--sprite-size: 128px');
+    expect(css).toContain('--sprite-size: 64px');
     expect(css).not.toMatch(/@import|url\(|https?:\/\//);
   });
 
-  it('uses a transparent four-frame 48px sprite with aligned feet', () => {
-    const png = readFileSync(
-      resolve(root, 'assets/sprites/idle-placeholder.png'),
-    );
+  it('uses the manifest order and timing to generate CSS animation', () => {
+    const css = createIdleAnimationCss(spriteManifest);
+    expect(css).toContain('animation: idle 5000ms steps(1, end) infinite');
+    expect(css).toContain('44% { transform: translateX(-25%); }');
+    expect(css).toContain('52% { transform: translateX(-0%); }');
+    expect(css).toContain('88% { transform: translateX(-50%); }');
+    expect(css).toContain('89.8% { transform: translateX(-75%); }');
+    expect(css).toContain('92% { transform: translateX(-50%); }');
+    expect(css).toContain('93.8% { transform: translateX(-0%); }');
+    expect(() =>
+      createIdleAnimationCss({
+        ...(spriteManifest as Record<string, unknown>),
+        frameWidth: 32,
+      }),
+    ).toThrow();
+  });
+
+  it('uses a transparent four-frame 64px sprite with aligned feet', () => {
+    const png = readFileSync(resolve(root, 'assets/sprites/zundamon/idle.png'));
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect(png.readUInt32BE(16)).toBe(192);
-    expect(png.readUInt32BE(20)).toBe(48);
+    expect(png.readUInt32BE(16)).toBe(256);
+    expect(png.readUInt32BE(20)).toBe(64);
     expect(png[25]).toBe(6);
     const idatLength = png.readUInt32BE(33);
-    const pixels = inflateSync(png.subarray(41, 41 + idatLength));
-    const stride = 192 * 4 + 1;
-    const frames: Buffer[] = [];
+    const raw = inflateSync(png.subarray(41, 41 + idatLength));
+    const stride = 256 * 4;
+    let previous = Buffer.alloc(stride);
+    let position = 0;
+    const rows: Buffer[] = [];
+    for (let y = 0; y < 64; y++) {
+      const filter = raw[position++]!;
+      const row = Buffer.from(raw.subarray(position, position + stride));
+      position += stride;
+      for (let i = 0; i < stride; i++) {
+        const left = i >= 4 ? row[i - 4]! : 0;
+        const above = previous[i]!;
+        const upperLeft = i >= 4 ? previous[i - 4]! : 0;
+        let predictor = 0;
+        if (filter === 1) predictor = left;
+        else if (filter === 2) predictor = above;
+        else if (filter === 3) predictor = Math.floor((left + above) / 2);
+        else if (filter === 4) {
+          const estimate = left + above - upperLeft;
+          const distances = [
+            Math.abs(estimate - left),
+            Math.abs(estimate - above),
+            Math.abs(estimate - upperLeft),
+          ];
+          predictor = [left, above, upperLeft][
+            distances.indexOf(Math.min(...distances))
+          ]!;
+        } else expect(filter).toBe(0);
+        row[i] = (row[i]! + predictor) & 255;
+      }
+      rows.push(row);
+      previous = row;
+    }
+    const frames: string[] = [];
     for (let frame = 0; frame < 4; frame++) {
-      const rows = Array.from({ length: 48 }, (_, y) =>
-        Array.from(
-          { length: 48 },
-          (_, x) => pixels[y * stride + 1 + (frame * 48 + x) * 4 + 3],
+      const alphaAt = (x: number, y: number) =>
+        rows[y]![(frame * 64 + x) * 4 + 3]!;
+      expect(
+        Array.from({ length: 64 }, (_, x) => alphaAt(x, 0)).every(
+          (a) => a === 0,
         ),
-      );
-      const occupiedRows = rows.flatMap((row, y) =>
-        row.some((alpha) => alpha === 255) ? [y] : [],
-      );
-      expect(occupiedRows.at(-1)).toBe(42);
-      expect(rows[47].every((alpha) => alpha === 0)).toBe(true);
+      ).toBe(true);
+      expect(
+        Array.from({ length: 64 }, (_, x) => alphaAt(x, 63)).some((a) => a > 0),
+      ).toBe(true);
       frames.push(
         Buffer.concat(
-          Array.from({ length: 48 }, (_, y) =>
-            pixels.subarray(
-              y * stride + 1 + frame * 48 * 4,
-              y * stride + 1 + (frame + 1) * 48 * 4,
-            ),
-          ),
-        ),
+          rows.map((row) => row.subarray(frame * 64 * 4, (frame + 1) * 64 * 4)),
+        ).toString('hex'),
       );
     }
-    expect(new Set(frames.map((frame) => frame.toString('hex'))).size).toBe(4);
+    expect(new Set(frames).size).toBe(4);
   });
 });

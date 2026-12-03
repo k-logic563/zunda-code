@@ -19,7 +19,7 @@ Zunda Codeは、ずんだもんの世界観をモチーフにしたVisual Studio
 4. 新しいExtension Development Hostで「Preferences: Color Theme」を開き、「Zunda Dark」を選択します。macOSでは `⌘K ⌘T` でも開けます。
 5. エディター、Explorer、ターミナル、設定画面などの表示を確認します。
 
-Zunda RoomはExplorer内で開けます。現在表示するのは独自の仮キャラクターで、待機アニメーションのみです。Viewを閉じたり折りたたんだりすると描画が停止します。カラーテーマはZunda Roomを開かなくても使用できます。
+Zunda RoomはExplorer内で開けます。現在は新しい64×64pxのスプライト素材で待機アニメーションのみを表示します。Viewを閉じたり折りたたんだりすると描画が停止します。カラーテーマはZunda Roomを開かなくても使用できます。
 
 各言語のプレビュー、Zunda Roomの確認、VSIXのローカル確認は `docs/testing.md` を参照してください。
 
@@ -29,4 +29,4 @@ Zunda RoomはExplorer内で開けます。現在表示するのは独自の仮�
 
 Phase 1の開発基盤とZunda Dark、Phase 2のZunda Room表示基盤を実装しました。GUI上の表示確認は未完了です。開発イベントとの連動、正式なキャラクター素材、セリフなどは未実装です。進捗は `docs/roadmap.md` を参照してください。
 
-ソースコードのライセンスは未決定です。現在のスプライトは独自の仮素材です。正式なずんだもん素材は含まれていません。
+ソースコードのライセンスは未決定です。現在のスプライトはユーザー提供の新規制作素材で、公開・再配布条件は未確認です。素材の記録は `docs/asset-licenses.md` を参照してください。

@@ -41,7 +41,6 @@ export function createRoomHtml(
       <div class="wall"></div>
       <div class="floor"></div>
       <div class="stage">
-        <div class="shadow"></div>
         <div class="sprite-window"><img class="sprite-sheet" src="${escapeAttribute(spriteUri)}" alt=""></div>
       </div>
     </div>

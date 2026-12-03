@@ -1,9 +1,32 @@
 import { context } from 'esbuild';
 import console from 'node:console';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import process from 'node:process';
+import { createIdleAnimationCss } from '../src/webview/animation.mts';
 
 const watch = process.argv.includes('--watch');
 const production = process.argv.includes('--production');
+const spriteManifestPath = resolve('assets/sprites/zundamon/manifest.json');
+const animationPlugin = {
+  name: 'idle-animation',
+  setup(build) {
+    build.onLoad(
+      { filter: /[\\/]src[\\/]webview[\\/]style\.css$/ },
+      async (args) => {
+        const [style, manifest] = await Promise.all([
+          readFile(args.path, 'utf8'),
+          readFile(spriteManifestPath, 'utf8'),
+        ]);
+        return {
+          contents: `${createIdleAnimationCss(JSON.parse(manifest))}\n${style}`,
+          loader: 'css',
+          watchFiles: [args.path, spriteManifestPath],
+        };
+      },
+    );
+  },
+};
 const builds = await Promise.all([
   context({
     entryPoints: ['src/extension.ts'],
@@ -26,6 +49,7 @@ const builds = await Promise.all([
     sourcemap: !production,
     sourcesContent: false,
     logLevel: 'info',
+    plugins: [animationPlugin],
   }),
 ]);
 
