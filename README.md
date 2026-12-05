@@ -2,31 +2,27 @@
 
 ずんだもんと、ちょっと楽しい開発時間を。
 
-Zunda Codeは、ずんだもんの世界観をモチーフにしたVisual Studio Code拡張機能です。現在は、ダークカラーテーマ「Zunda Dark」と、Explorer内の表示領域「Zunda Room」を提供します。非公式のファンプロジェクトであり、公式プロジェクトではありません。
+Zunda Codeは、ずんだもんの世界観をモチーフにしたVisual Studio Code拡張機能です。ダークカラーテーマ「Zunda Dark」と、Explorer内の「Zunda Room」を提供します。非公式のファンプロジェクトであり、公式プロジェクトではありません。
 
 ## 開発環境
 
 - Node.js 24以上、pnpm 12、Visual Studio Code 1.96以上
 - `pnpm install` で依存関係をインストール
 - `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm format:check` で検証
-- `pnpm dev` で拡張機能のコードを監視してビルド
+- `pnpm dev` で拡張機能とWebviewを監視ビルド
 
 ## Development Hostで確認する
 
-1. このフォルダーをVS Codeで開きます。
-2. `pnpm install` を実行します。
-3. F5キーを押し、「Run Zunda Code」を選択します。起動前にビルドが実行されます。
-4. 新しいExtension Development Hostで「Preferences: Color Theme」を開き、「Zunda Dark」を選択します。macOSでは `⌘K ⌘T` でも開けます。
-5. エディター、Explorer、ターミナル、設定画面などの表示を確認します。
+1. このフォルダーをVS Codeで開き、`pnpm install`を実行します。
+2. F5キーで「Run Zunda Code」を起動します。起動前にビルドします。
+3. 新しいHostで「Preferences: Color Theme」から「Zunda Dark」を選択します。テーマは自動適用されません。
+4. Explorerの「Zunda Room」を展開します。Viewが表示中だけ開発イベントを検知します。
+5. 開発モードではコマンドパレットの「Zunda Code: Preview Character State」から5状態とRESETを選べます。Viewが表示されているときだけ動作します。
 
-Zunda RoomはExplorer内で開けます。現在は新しい64×64pxのスプライト素材で待機アニメーションのみを表示します。Viewを閉じたり折りたたんだりすると描画が停止します。カラーテーマはZunda Roomを開かなくても使用できます。
-
-各言語のプレビュー、Zunda Roomの確認、VSIXのローカル確認は `docs/testing.md` を参照してください。
-
-テーマは拡張機能の起動処理なしで利用できます。設定を変更したり、テーマを自動適用したりしません。
+編集、保存、新しいエラー、VS Codeタスク終了、10分の簡易アイドル判定に応じてキャラクターが変化します。詳細な検知範囲と手動確認は`docs/testing.md`を参照してください。カラーテーマはZunda Roomと独立して利用できます。
 
 ## 開発状況
 
-Phase 1の開発基盤とZunda Dark、Phase 2のZunda Room表示基盤を実装しました。GUI上の表示確認は未完了です。開発イベントとの連動、正式なキャラクター素材、セリフなどは未実装です。進捗は `docs/roadmap.md` を参照してください。
+Phase 1〜3のコードを実装しました。各PhaseのGUI確認は未完了です。セリフ、クリック反応、設定機能、公開は未実装です。進捗は`docs/roadmap.md`を参照してください。
 
-ソースコードのライセンスは未決定です。現在のスプライトはユーザー提供の新規制作素材で、公開・再配布条件は未確認です。素材の記録は `docs/asset-licenses.md` を参照してください。
+ソースコードのライセンスは未決定です。スプライトの公開・再配布条件も未確認です。`docs/asset-licenses.md`を参照してください。

@@ -35,7 +35,7 @@ Vue、PHP、YAML、SQLなどの配色は、利用中の言語拡張機能とそ�
 4. Zunda Dark以外のライト・ダーク・ハイコントラストテーマで背景とキャラクターの見え方を確認します。OSの「視差効果を減らす」などのreduced-motion設定を有効にした場合、静止フレームになることを確認します。
 5. 「Developer: Open Webview Developer Tools」でCSP違反、JavaScriptエラー、外部通信がないことを確認します。Zunda Darkが引き続き選択できることも確認します。
 
-Webview内にはJavaScriptやメッセージ通信を置いていません。ユニットテストはView登録、manifestの再生順序と時間、PNGの寸法と足元位置、CSSの基本レイアウト、CSP、表示・非表示と破棄時の処理を確認します。GUIでの見え方と実際のCSP違反の有無は目視で確認してください。
+Webviewには状態切り替え用の最小限のJavaScriptがあります。ユニットテストはView登録、manifestの再生順序と時間、PNGの寸法、CSSの基本レイアウト、CSP、メッセージ形式、表示・非表示と破棄時の処理を確認します。GUIでの見え方と実際のCSP違反の有無は目視で確認してください。
 
 ## VSIXをローカルにインストールして確認
 
@@ -47,6 +47,23 @@ pnpm package
 
 `publisher` の `zunda-code-local` はローカル検証に必要な仮IDです。正式な公開IDではありません。`pnpm package` はVSIXを生成するだけで、Marketplaceへの公開は行いません。配布物には `fixtures/`、テスト、開発設定を含めません。生成したVSIXはGitの管理対象から除外しています。
 
-`unzip -Z1 zunda-code-0.0.1.vsix` で配布内容を確認できます。Phase 2.5では `extension/dist/webview/style.css`、`extension/assets/sprites/zundamon/idle.png`、`extension/assets/sprites/zundamon/manifest.json` が含まれ、旧仮素材が含まれないことを確認してください。
+`unzip -Z1 zunda-code-0.0.1.vsix` で配布内容を確認できます。Phase 3では `extension/dist/webview/style.css`、`main.js`、5種類のPNG、`manifest.json` が含まれ、旧仮素材が含まれないことを確認してください。
 
 ライセンスとリポジトリURLは未決定のため、パッケージ時はその確認を明示的に省略しています。`@vscode/vsce` の推移依存にある `minimatch` は、既知の脆弱性を避けるため修正版へ固定しています。公開準備時には正式な情報と依存関係を再確認します。
+
+## Phase 3の目視検証
+
+1. `pnpm build`後にF5でExtension Development Hostを起動し、ExplorerのZunda Roomを展開します。正式な5種の素材が使われ、背景・床・中央配置・影・ピクセル表示が維持されているか確認します。サイドバーを狭くしても黒い左余白や横スクロールが出ないか確認します。
+2. コマンドパレットで「Zunda Code: Preview Character State」を実行し、IDLE、WORKING、HAPPY、ERROR、SLEEPINGを順に選びます。RESETで通常動作へ戻します。SLEEPINGは1→2→3→2のループ、HAPPY/ERRORは1回再生後の最終フレーム維持を確認します。
+3. エディターを編集するとWORKING、編集を止めて3秒後にIDLE、保存で約1.5秒HAPPYになるか確認します。短時間に連続保存しても繰り返し過ぎないか確認します。
+4. アクティブ文書で新しいエラーを1つ増やすとERROR、既存エラーに再反応しないことを確認します。エディターを切り替えた直後の既存エラーは基準値です。件数が同じまま入れ替わったエラーは検出対象外です。
+5. VS Codeの「Tasks: Run Task」で成功するタスクと失敗するタスクを実行し、それぞれHAPPY/ERRORになるか確認します。通常のターミナルコマンドは対象外です。
+6. Viewを開いたまま対象操作を10分止め、SLEEPINGを確認します。エディター切替や選択変更でIDLE、編集でWORKINGへ戻ることを確認します。Viewを折りたたみ再展開するとIDLEから始まることも確認します。
+7. OSのreduced-motionを有効にして各状態が静止するか確認します。ライト/ダーク/ハイコントラストテーマでも見え方を確認します。
+8. 「Developer: Open Webview Developer Tools」でCSP違反、JavaScriptエラー、外部通信がないか確認します。Zunda Darkも引き続き選択できるか確認します。
+
+自動テストは状態遷移、クールダウン、manifest、PNG寸法、CSP、Webviewメッセージを検証します。実際の描画、VS Codeイベント、CSP違反の有無は上記のGUI確認が必要です。プレビューコマンドはDevelopment Host以外では実行できず、通常のVSIXではコマンドパレットに表示されません。
+
+## Phase 3のVSIX確認
+
+`pnpm package`でローカルVSIXを作成し、`unzip -Z1 zunda-code-0.0.1.vsix`で`extension/assets/sprites/zundamon/`の5 PNGと`manifest.json`、`extension/dist/webview/main.js`、`style.css`、テーマが入っていることを確認します。VS Codeの拡張機能ビューから「Install from VSIX...」を選び、ローカルの別のHostで表示とイベント連動を確認してください。公開・他者への配布条件は未確認です。Marketplaceへは公開しません。

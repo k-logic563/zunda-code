@@ -61,6 +61,10 @@ body {
   image-rendering: pixelated;
 }
 
+.sprite-sheet[hidden] {
+  display: none;
+}
+
 @media (max-width: 144px), (max-height: 160px) {
   .room {
     --sprite-size: 64px;
@@ -69,7 +73,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .sprite-sheet {
-    animation: none;
-    transform: translateX(0);
+    animation: none !important;
   }
 }

@@ -1,4 +1,15 @@
-type IdleFrame = { index: number; durationMs: number };
+const states = ['idle', 'working', 'happy', 'error', 'sleeping'] as const;
+type SpriteState = (typeof states)[number];
+type Frame = { index: number; durationMs: number };
+export type SpriteAnimation = {
+  src: string;
+  loop: boolean;
+  frames: Frame[];
+  totalMs: number;
+};
+export type SpriteManifest = {
+  animations: Record<SpriteState, SpriteAnimation>;
+};
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -7,50 +18,86 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-export function createIdleAnimationCss(input: unknown): string {
+export function parseSpriteManifest(input: unknown): SpriteManifest {
   const manifest = record(input);
-  const animations = record(manifest.animations);
-  const idle = record(animations.idle);
   if (
     manifest.frameWidth !== 64 ||
     manifest.frameHeight !== 64 ||
     manifest.columns !== 4 ||
-    manifest.rows !== 1 ||
-    idle.src !== 'idle.png' ||
-    idle.loop !== true ||
-    !Array.isArray(idle.frames) ||
-    idle.frames.length === 0
+    manifest.rows !== 1
   ) {
-    throw new Error('Unsupported idle sprite manifest');
+    throw new Error('Unsupported sprite dimensions');
   }
-
-  const frames: IdleFrame[] = idle.frames.map((value: unknown) => {
-    const frame = record(value);
+  const source = record(manifest.animations);
+  const animations = {} as Record<SpriteState, SpriteAnimation>;
+  for (const state of states) {
+    const value = record(source[state]);
     if (
-      !Number.isInteger(frame.index) ||
-      typeof frame.index !== 'number' ||
-      frame.index < 0 ||
-      frame.index >= 4 ||
-      !Number.isInteger(frame.durationMs) ||
-      typeof frame.durationMs !== 'number' ||
-      frame.durationMs <= 0
+      value.src !== `${state}.png` ||
+      typeof value.loop !== 'boolean' ||
+      !Array.isArray(value.frames) ||
+      value.frames.length === 0 ||
+      value.frames.length > 32
     ) {
-      throw new Error('Invalid idle frame');
+      throw new Error(`Invalid ${state} animation`);
     }
-    return { index: frame.index, durationMs: frame.durationMs };
-  });
-  const totalMs = frames.reduce((sum, frame) => sum + frame.durationMs, 0);
-  if (totalMs > 60_000 || frames.at(-1)?.index !== frames[0].index) {
-    throw new Error('Invalid idle animation loop');
+    const frames: Frame[] = value.frames.map((entry: unknown) => {
+      const frame = record(entry);
+      if (
+        typeof frame.index !== 'number' ||
+        !Number.isInteger(frame.index) ||
+        frame.index < 0 ||
+        frame.index >= 4 ||
+        typeof frame.durationMs !== 'number' ||
+        !Number.isInteger(frame.durationMs) ||
+        frame.durationMs <= 0
+      ) {
+        throw new Error(`Invalid ${state} frame`);
+      }
+      return { index: frame.index, durationMs: frame.durationMs };
+    });
+    const totalMs = frames.reduce((sum, frame) => sum + frame.durationMs, 0);
+    if (totalMs > 60_000) throw new Error(`Invalid ${state} duration`);
+    animations[state] = { src: value.src, loop: value.loop, frames, totalMs };
   }
+  if (
+    !animations.idle.loop ||
+    !animations.working.loop ||
+    !animations.sleeping.loop ||
+    animations.happy.loop ||
+    animations.error.loop
+  )
+    throw new Error('Invalid animation loop mode');
+  return { animations };
+}
 
-  let elapsedMs = 0;
-  const keyframes = frames.map((frame) => {
-    const percentage = (elapsedMs / totalMs) * 100;
-    elapsedMs += frame.durationMs;
-    return `${percentage}% { transform: translateX(-${frame.index * 25}%); }`;
-  });
-  keyframes.push('100% { transform: translateX(0); }');
+export function createAnimationCss(input: unknown): string {
+  const { animations } = parseSpriteManifest(input);
+  const keyframes = states
+    .map((state) => {
+      const animation = animations[state];
+      let elapsed = 0;
+      const frames = animation.frames.map((frame) => {
+        const percent = (elapsed / animation.totalMs) * 100;
+        elapsed += frame.durationMs;
+        return `${percent}% { transform: translateX(-${frame.index * 25}%); }`;
+      });
+      const final = animation.loop
+        ? animation.frames[0].index
+        : animation.frames.at(-1)!.index;
+      frames.push(`100% { transform: translateX(-${final * 25}%); }`);
+      return `.sprite-sheet[data-state="${state.toUpperCase()}"] { animation: ${state} ${animation.totalMs}ms steps(1, end) ${animation.loop ? 'infinite' : '1 forwards'}; }\n@keyframes ${state} { ${frames.join(' ')} }`;
+    })
+    .join('\n');
+  const reducedMotion = states
+    .map(
+      (state) =>
+        `.sprite-sheet[data-state="${state.toUpperCase()}"] { transform: translateX(-${animations[state].frames[0].index * 25}%) !important; }`,
+    )
+    .join(' ');
+  return `${keyframes}\n@media (prefers-reduced-motion: reduce) { ${reducedMotion} }`;
+}
 
-  return `.sprite-sheet { animation: idle ${totalMs}ms steps(1, end) infinite; }\n@keyframes idle { ${keyframes.join(' ')} }`;
+export function createIdleAnimationCss(input: unknown): string {
+  return createAnimationCss(input);
 }

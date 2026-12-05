@@ -2,7 +2,22 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import type * as vscode from 'vscode';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('vscode', () => {
+  const event = () => ({ dispose() {} });
+  return {
+    window: {
+      activeTextEditor: undefined,
+      onDidChangeActiveTextEditor: event,
+      onDidChangeTextEditorSelection: event,
+      onDidChangeWindowState: event,
+    },
+    workspace: { onDidChangeTextDocument: event, onDidSaveTextDocument: event },
+    languages: { onDidChangeDiagnostics: event, getDiagnostics: () => [] },
+    tasks: { onDidEndTaskProcess: event },
+    DiagnosticSeverity: { Error: 0 },
+  };
+});
 import { createIdleAnimationCss } from '../../src/webview/animation.mts';
 import {
   createRoomHtml,
@@ -30,11 +45,21 @@ function fakeView() {
   let visible = true;
   const visibility = new Set<() => void>();
   const disposal = new Set<() => void>();
+  const messages = new Set<(value: unknown) => void>();
+  const posted: unknown[] = [];
   const webview = {
     html: '',
     cspSource: 'vscode-webview-resource:',
     options: {} as vscode.WebviewOptions,
     asWebviewUri: (uri: vscode.Uri) => uri,
+    onDidReceiveMessage: (listener: (value: unknown) => void) => {
+      messages.add(listener);
+      return { dispose: () => messages.delete(listener) };
+    },
+    postMessage: (value: unknown) => {
+      posted.push(value);
+      return Promise.resolve(true);
+    },
   };
   const view = {
     get visible() {
@@ -60,8 +85,12 @@ function fakeView() {
     dispose() {
       for (const listener of disposal) listener();
     },
+    receive(value: unknown) {
+      for (const listener of messages) listener(value);
+    },
+    posted,
     listenerCounts() {
-      return [visibility.size, disposal.size];
+      return [visibility.size, disposal.size, messages.size];
     },
   };
 }
@@ -81,50 +110,72 @@ describe('Zunda Room', () => {
     const spriteRoot = fakeUri('vscode-resource:/assets/sprites');
     const provider = new ZundaRoomProvider(
       fakeUri('vscode-resource:/dist/webview/style.css'),
-      fakeUri('vscode-resource:/assets/sprites/zundamon/idle.png'),
+      fakeUri('vscode-resource:/dist/webview/main.js'),
+      Object.fromEntries(
+        ['IDLE', 'WORKING', 'HAPPY', 'ERROR', 'SLEEPING'].map((state) => [
+          state,
+          fakeUri(
+            `vscode-resource:/assets/sprites/zundamon/${state.toLowerCase()}.png`,
+          ),
+        ]),
+      ) as Record<
+        'IDLE' | 'WORKING' | 'HAPPY' | 'ERROR' | 'SLEEPING',
+        vscode.Uri
+      >,
       [styleRoot, spriteRoot],
     );
     const room = fakeView();
     provider.resolveWebviewView(room.view);
     expect(room.webview.options).toEqual({
-      enableScripts: false,
+      enableScripts: true,
       enableCommandUris: false,
       localResourceRoots: [styleRoot, spriteRoot],
     });
     expect(room.webview.html).toContain('class="sprite-sheet"');
     expect(room.webview.html).not.toContain('class="shadow"');
-    expect(room.listenerCounts()).toEqual([1, 1]);
+    expect(room.listenerCounts()).toEqual([1, 1, 1]);
+    room.receive({ type: 'ready' });
+    expect(room.posted).toContainEqual({
+      type: 'stateChanged',
+      state: 'IDLE',
+      sequence: 1,
+    });
 
     room.setVisible(false);
     expect(room.webview.html).toBe('');
     room.setVisible(true);
     expect(room.webview.html).toContain('class="sprite-sheet"');
-    expect(room.listenerCounts()).toEqual([1, 1]);
+    expect(room.listenerCounts()).toEqual([1, 1, 1]);
     room.dispose();
-    expect(room.listenerCounts()).toEqual([0, 0]);
+    expect(room.listenerCounts()).toEqual([0, 0, 0]);
     provider.dispose();
   });
 
   it('sets a restrictive CSP without inline scripts or external URLs', () => {
     const html = createRoomHtml(
       'vscode-resource:/style.css',
-      'vscode-resource:/sprite.png',
+      'vscode-resource:/main.js',
+      Object.fromEntries(
+        ['IDLE', 'WORKING', 'HAPPY', 'ERROR', 'SLEEPING'].map((state) => [
+          state,
+          'vscode-resource:/sprite.png',
+        ]),
+      ) as Record<'IDLE' | 'WORKING' | 'HAPPY' | 'ERROR' | 'SLEEPING', string>,
       'vscode-webview-resource:',
+      'test-nonce',
     );
     for (const directive of [
       "default-src 'none'",
       'img-src vscode-webview-resource:',
       'style-src vscode-webview-resource:',
-      "script-src 'none'",
+      "script-src 'nonce-test-nonce'",
       "connect-src 'none'",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
     ])
       expect(html).toContain(directive);
-    expect(html).not.toMatch(
-      /unsafe-inline|unsafe-eval|<script|https?:\/\/|style="/,
-    );
+    expect(html).not.toMatch(/unsafe-inline|unsafe-eval|https?:\/\/|style="/);
     const css = readFileSync(resolve(root, 'src/webview/style.css'), 'utf8');
     expect(css).toContain('image-rendering: pixelated');
     expect(css).toContain('prefers-reduced-motion: reduce');
