@@ -12,8 +12,14 @@ body {
   overflow: hidden;
 }
 
+/* The webview viewport is the size of the View, so both axes can drive layout. */
+body {
+  container-type: size;
+}
+
 .room {
-  --sprite-size: 128px;
+  display: grid;
+  grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
   position: relative;
   box-sizing: border-box;
   width: 100%;
@@ -28,6 +34,18 @@ body {
   background: var(--vscode-sideBar-background, var(--vscode-editor-background));
 }
 
+.room[data-time-of-day='MORNING'] .wall {
+  background: color-mix(in srgb, var(--vscode-sideBar-background) 92%, #ffe3a3);
+}
+
+.room[data-time-of-day='EVENING'] .wall {
+  background: color-mix(in srgb, var(--vscode-sideBar-background) 91%, #d99573);
+}
+
+.room[data-time-of-day='NIGHT'] .wall {
+  background: color-mix(in srgb, var(--vscode-sideBar-background) 93%, #647a9f);
+}
+
 .floor {
   position: absolute;
   inset: 68% 0 0 0;
@@ -37,14 +55,122 @@ body {
 }
 
 .stage {
+  --sprite-size: min(128px, 54cqh, max(0px, calc(100cqw - 12px)));
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  height: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: clamp(2px, 3cqh, 8px);
+}
+
+.character-button {
+  display: block;
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.character-button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, currentColor);
+  outline-offset: 2px;
+}
+
+.speech-area {
+  --speech-top: clamp(4px, 3cqh, 8px);
+  --speech-bottom: clamp(2px, 1.5cqh, 6px);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--speech-top) clamp(4px, 3cqw, 8px) var(--speech-bottom);
+}
+
+.speech-bubble {
+  --bubble-pad-y: clamp(2px, 1.5cqh, 6px);
+  --tail-size: clamp(4px, 1.7cqh, 7px);
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--bubble-pad-y) clamp(4px, 2cqw, 9px);
+  border: 1px solid
+    var(
+      --vscode-contrastBorder,
+      var(--vscode-widget-border, var(--vscode-focusBorder))
+    );
+  border-radius: clamp(2px, 1cqh, 4px);
+  background: var(
+    --vscode-editorWidget-background,
+    var(--vscode-editor-background)
+  );
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+  font-size: clamp(10px, min(5.5cqh, 7cqw), 13px);
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease-out,
+    visibility 180ms;
+}
+
+.speech-text {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  max-height: max(
+    0px,
+    calc(
+      40cqh - var(--speech-top) - var(--speech-bottom) - var(--bubble-pad-y) -
+        var(--bubble-pad-y) - 2px
+    )
+  );
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--tail-size) * -0.55);
+  width: var(--tail-size);
+  height: var(--tail-size);
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 1px solid
+    var(
+      --vscode-contrastBorder,
+      var(--vscode-widget-border, var(--vscode-focusBorder))
+    );
+  border-bottom: 1px solid
+    var(
+      --vscode-contrastBorder,
+      var(--vscode-widget-border, var(--vscode-focusBorder))
+    );
+  background: inherit;
+}
+
+.speech-bubble.is-visible {
+  opacity: 1;
+  visibility: visible;
 }
 
 .sprite-window {
+  display: block;
   position: relative;
   flex: none;
   width: var(--sprite-size);
@@ -65,14 +191,33 @@ body {
   display: none;
 }
 
-@media (max-width: 144px), (max-height: 160px) {
+/* A tiny View gives its full height to the character. Dialogue remains in memory. */
+@container (max-height: 88px), (max-width: 88px) {
   .room {
-    --sprite-size: 64px;
+    grid-template-rows: 0 minmax(0, 1fr);
+  }
+
+  .speech-area {
+    display: none;
+  }
+
+  .stage {
+    --sprite-size: min(128px, 90cqh, max(0px, calc(100cqw - 4px)));
+    padding-bottom: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sprite-sheet {
     animation: none !important;
+  }
+  .speech-bubble {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .room[data-time-of-day] .wall {
+    background: var(--vscode-sideBar-background);
   }
 }

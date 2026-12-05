@@ -14,6 +14,7 @@ export class CharacterStateMachine {
   private readonly idle = new IdleDetector(() => this.sleep());
   private current: CharacterState = 'IDLE';
   private active = false;
+  private lastInteraction = -Infinity;
 
   constructor(private readonly onChange: (state: CharacterState) => void) {}
 
@@ -26,6 +27,7 @@ export class CharacterStateMachine {
     this.active = true;
     this.base = 'IDLE';
     this.reaction = undefined;
+    this.lastInteraction = -Infinity;
     this.emit();
     this.idle.reset();
   }
@@ -64,8 +66,28 @@ export class CharacterStateMachine {
     this.idle.reset();
   }
 
+  interact(now = Date.now()): 'INTERACTING' | 'WAKE_UP' | undefined {
+    if (
+      !this.active ||
+      this.reaction === 'ERROR' ||
+      this.reaction === 'HAPPY' ||
+      this.reaction === 'INTERACTING' ||
+      now - this.lastInteraction < timings.interactionCooldownMs
+    )
+      return undefined;
+    this.lastInteraction = now;
+    const woke = this.base === 'SLEEPING';
+    this.activity();
+    this.react('INTERACTING', timings.interactionMs);
+    return woke ? 'WAKE_UP' : 'INTERACTING';
+  }
+
   react(state: ReactionState, durationMs: number): void {
-    if (!this.active || (this.reaction === 'ERROR' && state === 'HAPPY'))
+    if (
+      !this.active ||
+      (this.reaction === 'ERROR' && state !== 'ERROR') ||
+      (this.reaction === 'HAPPY' && state === 'INTERACTING')
+    )
       return;
     if (this.reaction === state) return;
     if (this.reactionTimer !== undefined) clearTimeout(this.reactionTimer);

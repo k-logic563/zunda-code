@@ -1,11 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { type CharacterState, isCharacterState } from '../core/character-state';
+import { DialogueController } from '../core/dialogue-controller';
+import { type DialogueCategory } from '../core/dialogue';
 import { CharacterStateMachine } from '../core/state-machine';
+import {
+  nextTimeBoundaryMs,
+  timeOfDay,
+  type TimeOfDay,
+} from '../core/time-of-day';
 import { VscodeEventSession } from '../core/vscode-events';
 import { isWebviewMessage } from '../shared/messages';
 
-const spriteStates: CharacterState[] = [
+export type SpriteState = Exclude<CharacterState, 'INTERACTING'>;
+const spriteStates: SpriteState[] = [
   'IDLE',
   'WORKING',
   'HAPPY',
@@ -28,7 +36,7 @@ function escapeAttribute(value: string): string {
 export function createRoomHtml(
   styleUri: string,
   scriptUri: string,
-  sprites: Record<CharacterState, string>,
+  sprites: Record<SpriteState, string>,
   cspSource: string,
   nonce: string,
 ): string {
@@ -58,11 +66,12 @@ export function createRoomHtml(
     <script nonce="${escapeAttribute(nonce)}" src="${escapeAttribute(scriptUri)}" defer></script>
   </head>
   <body>
-    <div class="room" aria-hidden="true">
+    <div class="room" data-time-of-day="DAYTIME">
       <div class="wall"></div>
       <div class="floor"></div>
+      <div class="speech-area"><div class="speech-bubble"><span class="speech-text"></span></div></div>
       <div class="stage">
-        <div class="sprite-window"><img class="sprite-sheet" src="${escapeAttribute(sprites.IDLE)}" ${spriteSources} data-state="IDLE" alt=""></div>
+        <button class="character-button" type="button" aria-label="ずんだもんに話しかける"><span class="sprite-window"><img class="sprite-sheet" src="${escapeAttribute(sprites.IDLE)}" ${spriteSources} data-state="IDLE" alt=""></span></button>
       </div>
     </div>
   </body>
@@ -77,16 +86,29 @@ export class ZundaRoomProvider
   private readonly machine = new CharacterStateMachine((state) =>
     this.sendState(state),
   );
-  private readonly events = new VscodeEventSession(this.machine);
+  private readonly dialogue = new DialogueController((text) =>
+    this.postDialogue(text),
+  );
+  private readonly events = new VscodeEventSession(this.machine, {
+    activity: () => this.dialogue.activity(),
+    reaction: (category) => this.dialogue.speak(category),
+  });
   private previewState: CharacterState | undefined;
+  private previewTime: TimeOfDay | undefined;
+  private previewDialogueActive = false;
+  private greeted = false;
+  private timeTimer: ReturnType<typeof setTimeout> | undefined;
+  private currentTime: TimeOfDay = timeOfDay(new Date());
   private ready = false;
   private sequence = 0;
   private lastSent: CharacterState | undefined;
+  private lastDialogue: string | null = null;
+  private lastTime: TimeOfDay | undefined;
 
   constructor(
     private readonly stylesheet: vscode.Uri,
     private readonly script: vscode.Uri,
-    private readonly sprites: Record<CharacterState, vscode.Uri>,
+    private readonly sprites: Record<SpriteState, vscode.Uri>,
     private readonly localRoots: readonly vscode.Uri[],
   ) {}
 
@@ -106,9 +128,25 @@ export class ZundaRoomProvider
       view.webview.onDidReceiveMessage((message: unknown) => {
         if (this.view !== view || !view.visible || !isWebviewMessage(message))
           return;
+        if (message.type === 'characterClicked') {
+          if (!this.ready || this.isPreviewing()) return;
+          const category = this.machine.interact();
+          if (category) this.dialogue.speak(category);
+          return;
+        }
+        if (this.ready) return;
         this.ready = true;
         this.lastSent = undefined;
+        this.lastTime = undefined;
         this.postState(this.previewState ?? this.machine.state);
+        this.postTime(this.previewTime ?? this.currentTime);
+        this.postDialogue(
+          this.previewDialogueActive ? this.lastDialogue : null,
+        );
+        if (!this.greeted) {
+          this.greeted = true;
+          this.dialogue.speak(this.currentTime);
+        }
       }),
     );
     this.updateVisibility(view);
@@ -125,37 +163,73 @@ export class ZundaRoomProvider
     this.postState(value ?? this.machine.state);
   }
 
+  previewSpeech(category: DialogueCategory): void {
+    if (!this.isVisible()) return;
+    this.previewDialogueActive = true;
+    this.dialogue.preview(category);
+  }
+
+  previewAtmosphere(value: TimeOfDay): void {
+    if (!this.isVisible()) return;
+    this.previewTime = value;
+    this.postTime(value);
+  }
+
+  resetPreview(): void {
+    this.previewState = undefined;
+    this.previewTime = undefined;
+    this.previewDialogueActive = false;
+    this.dialogue.resetPreview();
+    this.postState(this.machine.state);
+    this.postTime(this.currentTime);
+    this.postDialogue(null);
+  }
+
   dispose(): void {
     this.clearView();
   }
 
   private clearView(): void {
     this.events.dispose();
+    this.dialogue.stop();
+    this.stopTimeTimer();
     for (const listener of this.listeners.splice(0)) listener.dispose();
     this.view = undefined;
     this.ready = false;
     this.lastSent = undefined;
     this.previewState = undefined;
+    this.previewTime = undefined;
+    this.previewDialogueActive = false;
+    this.lastDialogue = null;
+    this.lastTime = undefined;
   }
 
   private updateVisibility(view: vscode.WebviewView): void {
     if (this.view !== view) return;
     if (!view.visible) {
       this.events.dispose();
+      this.dialogue.stop();
+      this.stopTimeTimer();
       this.previewState = undefined;
+      this.previewTime = undefined;
+      this.previewDialogueActive = false;
       this.ready = false;
       this.lastSent = undefined;
+      this.lastDialogue = null;
+      this.lastTime = undefined;
       view.webview.html = '';
       return;
     }
     this.ready = false;
     this.lastSent = undefined;
+    this.lastTime = undefined;
+    this.currentTime = timeOfDay(new Date());
     const sprites = Object.fromEntries(
       spriteStates.map((state) => [
         state,
         view.webview.asWebviewUri(this.sprites[state]).toString(),
       ]),
-    ) as Record<CharacterState, string>;
+    ) as Record<SpriteState, string>;
     const nonce = randomBytes(16).toString('base64');
     view.webview.html = createRoomHtml(
       view.webview.asWebviewUri(this.stylesheet).toString(),
@@ -164,10 +238,13 @@ export class ZundaRoomProvider
       view.webview.cspSource,
       nonce,
     );
+    this.dialogue.start();
     this.events.start();
+    this.scheduleTimeUpdate();
   }
 
   private sendState(state: CharacterState): void {
+    this.dialogue.setState(state);
     if (this.previewState) return;
     this.postState(state);
   }
@@ -180,5 +257,51 @@ export class ZundaRoomProvider
       state,
       sequence: ++this.sequence,
     });
+  }
+
+  private postDialogue(text: string | null): void {
+    if (!this.ready || !this.view?.visible) return;
+    if (this.lastDialogue === text) return;
+    this.lastDialogue = text;
+    void this.view.webview.postMessage({
+      type: 'dialogueChanged',
+      text,
+      sequence: ++this.sequence,
+    });
+  }
+
+  private postTime(value: TimeOfDay): void {
+    if (!this.ready || !this.view?.visible || this.lastTime === value) return;
+    this.lastTime = value;
+    void this.view.webview.postMessage({
+      type: 'timeOfDayChanged',
+      timeOfDay: value,
+      sequence: ++this.sequence,
+    });
+  }
+
+  private scheduleTimeUpdate(): void {
+    this.stopTimeTimer();
+    if (!this.view?.visible) return;
+    const now = new Date();
+    this.timeTimer = setTimeout(() => {
+      this.timeTimer = undefined;
+      this.currentTime = timeOfDay(new Date());
+      if (!this.previewTime) this.postTime(this.currentTime);
+      this.scheduleTimeUpdate();
+    }, nextTimeBoundaryMs(now));
+  }
+
+  private stopTimeTimer(): void {
+    if (this.timeTimer !== undefined) clearTimeout(this.timeTimer);
+    this.timeTimer = undefined;
+  }
+
+  private isPreviewing(): boolean {
+    return (
+      this.previewState !== undefined ||
+      this.previewTime !== undefined ||
+      this.previewDialogueActive
+    );
   }
 }

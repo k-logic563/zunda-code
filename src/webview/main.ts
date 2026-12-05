@@ -1,19 +1,31 @@
 import { isExtensionMessage } from '../shared/messages';
 import type { CharacterState } from '../core/character-state';
 
-type WebviewApi = { postMessage(message: { type: 'ready' }): void };
+type WebviewApi = {
+  postMessage(message: { type: 'ready' | 'characterClicked' }): void;
+};
 declare function acquireVsCodeApi(): WebviewApi;
 
 const api = acquireVsCodeApi();
 const sprite = document.querySelector<HTMLImageElement>('.sprite-sheet');
 if (!sprite) throw new Error('Sprite element is missing');
 const image = sprite;
+const room = document.querySelector<HTMLElement>('.room');
+const button = document.querySelector<HTMLButtonElement>('.character-button');
+const bubble = document.querySelector<HTMLElement>('.speech-bubble');
+const speech = document.querySelector<HTMLElement>('.speech-text');
+if (!room || !button || !bubble || !speech)
+  throw new Error('Room elements are missing');
+const roomElement = room;
+const bubbleElement = bubble;
+const speechElement = speech;
 const states: CharacterState[] = [
   'IDLE',
   'WORKING',
   'HAPPY',
   'ERROR',
   'SLEEPING',
+  'INTERACTING',
 ];
 const sources = new Map<CharacterState, string>();
 for (const state of states) {
@@ -21,13 +33,16 @@ for (const state of states) {
   if (source) sources.set(state, source);
 }
 const broken = new Set<CharacterState>();
+sources.set('INTERACTING', sources.get('HAPPY') ?? '');
 let desired: CharacterState = 'IDLE';
 let current: CharacterState = 'IDLE';
 let sequence = -1;
 
 function render(state: CharacterState): void {
-  const selected = broken.has(state) || !sources.has(state) ? 'IDLE' : state;
-  if (broken.has(selected) || !sources.has(selected)) {
+  const assetState = state === 'INTERACTING' ? 'HAPPY' : state;
+  const selected =
+    broken.has(assetState) || !sources.get(assetState) ? 'IDLE' : state;
+  if (broken.has(selected) || !sources.get(selected)) {
     image.hidden = true;
     return;
   }
@@ -39,7 +54,7 @@ function render(state: CharacterState): void {
 }
 
 image.addEventListener('error', () => {
-  broken.add(current);
+  broken.add(current === 'INTERACTING' ? 'HAPPY' : current);
   if (current === 'IDLE') image.hidden = true;
   else render('IDLE');
 });
@@ -47,13 +62,24 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   if (!isExtensionMessage(event.data) || event.data.sequence <= sequence)
     return;
   sequence = event.data.sequence;
-  desired = event.data.state;
-  render(desired);
+  if (event.data.type === 'stateChanged') {
+    desired = event.data.state;
+    render(desired);
+  } else if (event.data.type === 'dialogueChanged') {
+    speechElement.textContent = event.data.text ?? '';
+    bubbleElement.classList.toggle('is-visible', event.data.text !== null);
+  } else {
+    roomElement.dataset.timeOfDay = event.data.timeOfDay;
+  }
 });
+
+button.addEventListener('click', () =>
+  api.postMessage({ type: 'characterClicked' }),
+);
 
 // Local images are cached by the webview. Broken files are remembered and never retried.
 for (const state of states) {
-  if (state === 'IDLE') continue;
+  if (state === 'IDLE' || state === 'INTERACTING') continue;
   const source = sources.get(state);
   if (!source) continue;
   const preload = new Image();

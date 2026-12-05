@@ -4,6 +4,7 @@ export const characterStates = [
   'HAPPY',
   'ERROR',
   'SLEEPING',
+  'INTERACTING',
 ] as const;
 
 export type CharacterState = (typeof characterStates)[number];
@@ -11,7 +12,10 @@ export type BaseState = Extract<
   CharacterState,
   'IDLE' | 'WORKING' | 'SLEEPING'
 >;
-export type ReactionState = Extract<CharacterState, 'HAPPY' | 'ERROR'>;
+export type ReactionState = Extract<
+  CharacterState,
+  'HAPPY' | 'ERROR' | 'INTERACTING'
+>;
 
 export const timings = {
   editStopMs: 3_000,
@@ -22,6 +26,8 @@ export const timings = {
   saveCooldownMs: 5_000,
   diagnosticDebounceMs: 350,
   diagnosticCooldownMs: 5_000,
+  interactionMs: 2_000,
+  interactionCooldownMs: 1_500,
 } as const;
 
 export function isCharacterState(value: unknown): value is CharacterState {

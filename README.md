@@ -17,12 +17,12 @@ Zunda Codeは、ずんだもんの世界観をモチーフにしたVisual Studio
 2. F5キーで「Run Zunda Code」を起動します。起動前にビルドします。
 3. 新しいHostで「Preferences: Color Theme」から「Zunda Dark」を選択します。テーマは自動適用されません。
 4. Explorerの「Zunda Room」を展開します。Viewが表示中だけ開発イベントを検知します。
-5. 開発モードではコマンドパレットの「Zunda Code: Preview Character State」から5状態とRESETを選べます。Viewが表示されているときだけ動作します。
+5. 開発モードではコマンドパレットの「Zunda Code: Preview Character State」から状態、セリフ、時間帯の背景、RESETを選べます。Viewが表示されているときだけ動作します。
 
-編集、保存、新しいエラー、VS Codeタスク終了、10分の簡易アイドル判定に応じてキャラクターが変化します。詳細な検知範囲と手動確認は`docs/testing.md`を参照してください。カラーテーマはZunda Roomと独立して利用できます。
+編集、保存、新しいエラー、VS Codeタスク終了、10分の簡易アイドル判定に応じてキャラクターが変化します。状態に応じた短いセリフ、クリックでの交流、Extension Hostのローカル時刻に応じた背景、控えめな休憩の提案もあります。詳細な検知範囲と手動確認は`docs/testing.md`を参照してください。カラーテーマはZunda Roomと独立して利用できます。
 
 ## 開発状況
 
-Phase 1〜3のコードを実装しました。各PhaseのGUI確認は未完了です。セリフ、クリック反応、設定機能、公開は未実装です。進捗は`docs/roadmap.md`を参照してください。
+Phase 1〜4のコードを実装しました。各PhaseのGUI確認は未完了です。INTERACTING専用スプライト、詳細設定、公開は未実装です。進捗は`docs/roadmap.md`を参照してください。
 
 ソースコードのライセンスは未決定です。スプライトの公開・再配布条件も未確認です。`docs/asset-licenses.md`を参照してください。

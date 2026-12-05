@@ -32,6 +32,38 @@ describe('webview protocol', () => {
       }),
     ).toBe(false);
     expect(isWebviewMessage({ type: 'ready' })).toBe(true);
+    expect(isWebviewMessage({ type: 'characterClicked' })).toBe(true);
+    expect(isWebviewMessage({ type: 'characterClicked', command: 'run' })).toBe(
+      false,
+    );
+    expect(
+      isExtensionMessage({
+        type: 'dialogueChanged',
+        text: '<img>',
+        sequence: 2,
+      }),
+    ).toBe(true);
+    expect(
+      isExtensionMessage({
+        type: 'dialogueChanged',
+        text: 'x'.repeat(121),
+        sequence: 2,
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionMessage({
+        type: 'timeOfDayChanged',
+        timeOfDay: 'NIGHT',
+        sequence: 3,
+      }),
+    ).toBe(true);
+    expect(
+      isExtensionMessage({
+        type: 'timeOfDayChanged',
+        timeOfDay: 'LUNCH',
+        sequence: 3,
+      }),
+    ).toBe(false);
     expect(isWebviewMessage({ type: 'ready', path: '/tmp/file' })).toBe(false);
   });
 });

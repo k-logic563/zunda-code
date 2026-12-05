@@ -95,7 +95,8 @@ export function createAnimationCss(input: unknown): string {
         `.sprite-sheet[data-state="${state.toUpperCase()}"] { transform: translateX(-${animations[state].frames[0].index * 25}%) !important; }`,
     )
     .join(' ');
-  return `${keyframes}\n@media (prefers-reduced-motion: reduce) { ${reducedMotion} }`;
+  const interaction = animations.happy;
+  return `${keyframes}\n.sprite-sheet[data-state="INTERACTING"] { animation: happy ${interaction.totalMs}ms steps(1, end) 1 forwards; }\n@media (prefers-reduced-motion: reduce) { ${reducedMotion} .sprite-sheet[data-state="INTERACTING"] { transform: translateX(-${interaction.frames[0].index * 25}%) !important; } }`;
 }
 
 export function createIdleAnimationCss(input: unknown): string {

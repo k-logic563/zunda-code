@@ -3,6 +3,11 @@ import { timings } from './character-state';
 import { DiagnosticTracker, SaveTracker, taskReaction } from './events';
 import { CharacterStateMachine } from './state-machine';
 
+export type SessionCallbacks = {
+  activity?: () => void;
+  reaction?: (kind: 'HAPPY_SAVE' | 'HAPPY_SUCCESS' | 'ERROR') => void;
+};
+
 export class VscodeEventSession implements vscode.Disposable {
   private readonly listeners: vscode.Disposable[] = [];
   private diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
@@ -10,7 +15,10 @@ export class VscodeEventSession implements vscode.Disposable {
   private diagnostics = new DiagnosticTracker();
   private saves = new SaveTracker();
 
-  constructor(private readonly machine: CharacterStateMachine) {}
+  constructor(
+    private readonly machine: CharacterStateMachine,
+    private readonly callbacks: SessionCallbacks = {},
+  ) {}
 
   start(): void {
     if (this.active) return;
@@ -27,12 +35,16 @@ export class VscodeEventSession implements vscode.Disposable {
         )
           return;
         this.machine.edit();
+        this.callbacks.activity?.();
       }),
       vscode.workspace.onDidSaveTextDocument((document) => {
         if (document !== vscode.window.activeTextEditor?.document) return;
         this.machine.activity();
-        if (this.saves.accept(Date.now()))
+        this.callbacks.activity?.();
+        if (this.saves.accept(Date.now())) {
           this.machine.react('HAPPY', timings.saveHappyMs);
+          this.callbacks.reaction?.('HAPPY_SAVE');
+        }
       }),
       vscode.languages.onDidChangeDiagnostics((event) => {
         const activeUri = vscode.window.activeTextEditor?.document.uri;
@@ -48,6 +60,7 @@ export class VscodeEventSession implements vscode.Disposable {
           const count = this.countActiveErrors();
           if (this.diagnostics.update(count, Date.now())) {
             this.machine.react('ERROR', timings.diagnosticReactionMs);
+            this.callbacks.reaction?.('ERROR');
           }
         }, timings.diagnosticDebounceMs);
       }),
@@ -55,19 +68,29 @@ export class VscodeEventSession implements vscode.Disposable {
         const reaction = taskReaction(event.exitCode);
         if (!reaction) return;
         this.machine.activity();
+        this.callbacks.activity?.();
         this.machine.react(reaction, timings.taskReactionMs);
+        this.callbacks.reaction?.(
+          reaction === 'HAPPY' ? 'HAPPY_SUCCESS' : 'ERROR',
+        );
       }),
       vscode.window.onDidChangeActiveTextEditor(() => {
         this.cancelDiagnosticTimer();
         this.resetDiagnosticBaseline();
         this.machine.activity();
+        this.callbacks.activity?.();
       }),
       vscode.window.onDidChangeTextEditorSelection((event) => {
-        if (event.textEditor === vscode.window.activeTextEditor)
+        if (event.textEditor === vscode.window.activeTextEditor) {
           this.machine.activity();
+          this.callbacks.activity?.();
+        }
       }),
       vscode.window.onDidChangeWindowState((state) => {
-        if (state.focused) this.machine.activity();
+        if (state.focused) {
+          this.machine.activity();
+          this.callbacks.activity?.();
+        }
       }),
     );
   }

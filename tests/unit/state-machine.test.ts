@@ -6,6 +6,24 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('CharacterStateMachine', () => {
+  it('interacts without interrupting higher reactions and wakes from sleep', () => {
+    const machine = new CharacterStateMachine(() => {});
+    machine.start();
+    expect(machine.interact()).toBe('INTERACTING');
+    expect(machine.state).toBe('INTERACTING');
+    expect(machine.interact()).toBeUndefined();
+    vi.advanceTimersByTime(timings.interactionMs);
+    expect(machine.state).toBe('IDLE');
+    machine.react('ERROR', 3000);
+    expect(machine.interact()).toBeUndefined();
+    vi.advanceTimersByTime(3000 + timings.sleepMs);
+    expect(machine.state).toBe('SLEEPING');
+    expect(machine.interact()).toBe('WAKE_UP');
+    expect(machine.state).toBe('INTERACTING');
+    vi.advanceTimersByTime(timings.interactionMs);
+    expect(machine.state).toBe('IDLE');
+    machine.stop();
+  });
   it('starts idle, groups edits, and returns after three seconds', () => {
     const changes: string[] = [];
     const machine = new CharacterStateMachine((state) => changes.push(state));

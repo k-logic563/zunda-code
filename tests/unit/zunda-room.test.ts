@@ -140,11 +140,43 @@ describe('Zunda Room', () => {
       state: 'IDLE',
       sequence: 1,
     });
+    expect(
+      room.posted.some(
+        (message) => (message as { type?: string }).type === 'timeOfDayChanged',
+      ),
+    ).toBe(true);
+    expect(
+      room.posted.some(
+        (message) => (message as { type?: string }).type === 'dialogueChanged',
+      ),
+    ).toBe(true);
+    room.receive({ type: 'characterClicked', command: 'run' });
+    expect(
+      room.posted.some(
+        (message) => (message as { state?: string }).state === 'INTERACTING',
+      ),
+    ).toBe(false);
+    room.receive({ type: 'characterClicked' });
+    expect(
+      room.posted.some(
+        (message) => (message as { state?: string }).state === 'INTERACTING',
+      ),
+    ).toBe(true);
+    const beforeDuplicateReady = room.posted.length;
+    room.receive({ type: 'ready' });
+    expect(room.posted).toHaveLength(beforeDuplicateReady);
 
     room.setVisible(false);
     expect(room.webview.html).toBe('');
     room.setVisible(true);
     expect(room.webview.html).toContain('class="sprite-sheet"');
+    room.receive({ type: 'ready' });
+    const greetings = room.posted.filter(
+      (message) =>
+        (message as { type?: string }).type === 'dialogueChanged' &&
+        (message as { text?: string }).text,
+    );
+    expect(greetings).toHaveLength(2);
     expect(room.listenerCounts()).toEqual([1, 1, 1]);
     room.dispose();
     expect(room.listenerCounts()).toEqual([0, 0, 0]);
@@ -185,9 +217,24 @@ describe('Zunda Room', () => {
     expect(css).toMatch(
       /\.sprite-window\s*\{[^}]*width:\s*var\(--sprite-size\);[^}]*height:\s*var\(--sprite-size\);/,
     );
-    expect(css).toContain('--sprite-size: 128px');
-    expect(css).toContain('--sprite-size: 64px');
+    expect(css).toContain('container-type: size');
+    expect(html).toContain('class="speech-area"');
+    expect(css).toMatch(
+      /grid-template-rows:\s*minmax\(0, 2fr\) minmax\(0, 3fr\)/,
+    );
+    expect(css).toMatch(/\.speech-area\s*\{[^}]*align-items:\s*flex-end/);
+    expect(css).toMatch(/\.stage\s*\{[^}]*--sprite-size:\s*min\(128px, 54cqh/);
+    expect(css).toMatch(
+      /font-size:\s*clamp\(10px, min\(5\.5cqh, 7cqw\), 13px\)/,
+    );
+    expect(css).toMatch(/\.speech-text\s*\{[^}]*overflow-y:\s*auto/);
+    expect(css).toContain('@container (max-height: 88px), (max-width: 88px)');
+    expect(css).not.toContain('@media (max-height: 208px)');
+    expect(css).not.toMatch(/bottom:\s*calc\(50% \+ var\(--sprite-size\)/);
     expect(css).not.toMatch(/@import|url\(|https?:\/\//);
+    const webview = readFileSync(resolve(root, 'src/webview/main.ts'), 'utf8');
+    expect(webview).toContain('textContent');
+    expect(webview).not.toContain('innerHTML');
   });
 
   it('uses the manifest order and timing to generate CSS animation', () => {
