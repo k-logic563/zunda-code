@@ -1,6 +1,7 @@
 import type { CharacterState } from './character-state';
 import { BreakReminder } from './break-reminder';
 import { DialogueSelector, type DialogueCategory } from './dialogue';
+import type { DialogueFrequency } from '../config/settings';
 
 export const dialogueTimings = {
   displayMs: 4_000,
@@ -13,6 +14,33 @@ export const dialogueTimings = {
   regularCooldownMs: 15_000,
   rareCooldownMs: 15 * 60_000,
   rareChance: 0.03,
+} as const;
+
+export const frequencyTimings = {
+  quiet: {
+    idleMinMs: 180_000,
+    idleRangeMs: 120_000,
+    workingMinMs: 300_000,
+    workingRangeMs: 180_000,
+    saveCooldownMs: 60_000,
+    regularCooldownMs: 30_000,
+  },
+  normal: {
+    idleMinMs: 60_000,
+    idleRangeMs: 60_000,
+    workingMinMs: 90_000,
+    workingRangeMs: 90_000,
+    saveCooldownMs: 30_000,
+    regularCooldownMs: 15_000,
+  },
+  chatty: {
+    idleMinMs: 30_000,
+    idleRangeMs: 30_000,
+    workingMinMs: 45_000,
+    workingRangeMs: 45_000,
+    saveCooldownMs: 15_000,
+    regularCooldownMs: 8_000,
+  },
 } as const;
 
 const priority: Record<DialogueCategory, number> = {
@@ -47,6 +75,27 @@ export class DialogueController {
   private speechTimer: ReturnType<typeof setTimeout> | undefined;
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly breaks = new BreakReminder();
+  private frequency: DialogueFrequency = 'normal';
+  private rareEnabled = true;
+  private breakEnabled = true;
+  private breakIntervalMinutes = 30;
+
+  configure(
+    frequency: DialogueFrequency,
+    rareEnabled: boolean,
+    breakEnabled: boolean,
+    breakIntervalMinutes: number,
+  ): void {
+    const changed = this.frequency !== frequency;
+    this.frequency = frequency;
+    this.rareEnabled = rareEnabled;
+    if (this.breakIntervalMinutes !== breakIntervalMinutes) this.breaks.reset();
+    this.breakIntervalMinutes = breakIntervalMinutes;
+    this.breakEnabled = breakEnabled;
+    this.breaks.setIntervalMinutes(breakIntervalMinutes);
+    if (!breakEnabled) this.breaks.reset();
+    if (changed && this.active) this.scheduleRegular();
+  }
 
   constructor(
     private readonly onChange: (text: string | null) => void,
@@ -80,6 +129,7 @@ export class DialogueController {
 
   activity(now = Date.now()): void {
     if (!this.active) return;
+    if (!this.breakEnabled) return;
     this.breaks.activity(now);
     if (
       (this.state === 'IDLE' || this.state === 'WORKING') &&
@@ -91,6 +141,8 @@ export class DialogueController {
 
   speak(category: DialogueCategory, now = Date.now()): boolean {
     if (!this.active || this.previewActive) return false;
+    if (category === 'RARE' && !this.rareEnabled) return false;
+    if (category === 'BREAK' && !this.breakEnabled) return false;
     if (
       (category === 'IDLE' && this.state !== 'IDLE') ||
       (category === 'WORKING' && this.state !== 'WORKING')
@@ -109,7 +161,7 @@ export class DialogueController {
       return false;
     if (
       category === 'HAPPY_SAVE' &&
-      now - this.lastSave < dialogueTimings.saveCooldownMs
+      now - this.lastSave < frequencyTimings[this.frequency].saveCooldownMs
     )
       return false;
     if (
@@ -120,7 +172,8 @@ export class DialogueController {
     if (priority[category] < this.currentPriority) return false;
     if (
       priority[category] === 1 &&
-      now - this.lastRegular < dialogueTimings.regularCooldownMs
+      now - this.lastRegular <
+        frequencyTimings[this.frequency].regularCooldownMs
     )
       return false;
     const text = this.selector.select(category);
@@ -156,6 +209,10 @@ export class DialogueController {
     this.hide();
   }
 
+  dismiss(): void {
+    this.hide();
+  }
+
   private hide(): void {
     if (this.hideTimer !== undefined) clearTimeout(this.hideTimer);
     this.hideTimer = undefined;
@@ -170,12 +227,11 @@ export class DialogueController {
     this.speechTimer = undefined;
     if (!this.active || (this.state !== 'IDLE' && this.state !== 'WORKING'))
       return;
+    const timings = frequencyTimings[this.frequency];
     const delay =
       this.state === 'IDLE'
-        ? dialogueTimings.idleMinMs +
-          this.random() * dialogueTimings.idleRangeMs
-        : dialogueTimings.workingMinMs +
-          this.random() * dialogueTimings.workingRangeMs;
+        ? timings.idleMinMs + this.random() * timings.idleRangeMs
+        : timings.workingMinMs + this.random() * timings.workingRangeMs;
     this.speechTimer = setTimeout(() => {
       this.speechTimer = undefined;
       const now = Date.now();
@@ -183,9 +239,11 @@ export class DialogueController {
         this.scheduleRegular();
         return;
       }
-      if (this.breaks.shouldSuggest(now)) this.speak('BREAK', now);
+      if (this.breakEnabled && this.breaks.shouldSuggest(now))
+        this.speak('BREAK', now);
       else {
         const rare =
+          this.rareEnabled &&
           !this.lastWasRare &&
           now - this.lastRare >= dialogueTimings.rareCooldownMs &&
           this.random() < dialogueTimings.rareChance;

@@ -80,4 +80,29 @@ describe('CharacterStateMachine', () => {
     expect(machine.state).toBe('IDLE');
     machine.stop();
   });
+
+  it('can disable sleep and recalculate its timer', () => {
+    const machine = new CharacterStateMachine(() => {});
+    machine.setSleepAfterMinutes(0);
+    machine.start();
+    vi.advanceTimersByTime(timings.sleepMs * 2);
+    expect(machine.state).toBe('IDLE');
+    machine.setSleepAfterMinutes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(machine.state).toBe('SLEEPING');
+    machine.setSleepAfterMinutes(0);
+    expect(machine.state).toBe('IDLE');
+    machine.stop();
+  });
+
+  it('recalculates sleep from the last activity when the interval changes', () => {
+    const machine = new CharacterStateMachine(() => {});
+    machine.setSleepAfterMinutes(2);
+    machine.start();
+    vi.advanceTimersByTime(60_000);
+    machine.setSleepAfterMinutes(1);
+    vi.advanceTimersByTime(0);
+    expect(machine.state).toBe('SLEEPING');
+    machine.stop();
+  });
 });

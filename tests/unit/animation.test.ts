@@ -38,6 +38,12 @@ describe('sprite manifest', () => {
     expect(css).toContain(
       '.sprite-sheet[data-state="SLEEPING"] { transform: translateX(-25%) !important; }',
     );
+    expect(css).toContain(
+      '.room[data-animation-enabled="false"] .sprite-sheet { animation: none !important; }',
+    );
+    expect(css).toContain(
+      '.room[data-animation-enabled="false"] .sprite-sheet[data-state="SLEEPING"] { transform: translateX(-25%) !important; }',
+    );
   });
 
   it('rejects invalid dimensions, references, frames, and timing', () => {

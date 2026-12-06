@@ -11,6 +11,11 @@
   "engines": {
     "vscode": "^1.96.0"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
@@ -18,6 +23,36 @@
       {
         "command": "zundaCode.previewCharacterState",
         "title": "Preview Character State",
+        "category": "Zunda Code"
+      },
+      {
+        "command": "zundaCode.openRoom",
+        "title": "Open Room",
+        "category": "Zunda Code"
+      },
+      {
+        "command": "zundaCode.toggleCharacter",
+        "title": "Toggle Character",
+        "category": "Zunda Code"
+      },
+      {
+        "command": "zundaCode.toggleAnimation",
+        "title": "Toggle Animation",
+        "category": "Zunda Code"
+      },
+      {
+        "command": "zundaCode.toggleDialogue",
+        "title": "Toggle Dialogue",
+        "category": "Zunda Code"
+      },
+      {
+        "command": "zundaCode.openSettings",
+        "title": "Open Settings",
+        "category": "Zunda Code"
+      },
+      {
+        "command": "zundaCode.resetSettings",
+        "title": "Reset Settings",
         "category": "Zunda Code"
       }
     ],
@@ -34,9 +69,102 @@
         {
           "id": "zundaCode.room",
           "name": "Zunda Room",
-          "type": "webview"
+          "type": "webview",
+          "when": "config.zundaCode.character.enabled"
         }
       ]
+    },
+    "configuration": {
+      "title": "Zunda Code",
+      "properties": {
+        "zundaCode.character.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Show the Zunda Room character."
+        },
+        "zundaCode.animation.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Animate the character when motion is allowed."
+        },
+        "zundaCode.appearance.spriteSize": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "auto",
+          "scope": "application",
+          "description": "Preferred sprite size, limited by available space."
+        },
+        "zundaCode.dialogue.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Show character dialogue."
+        },
+        "zundaCode.dialogue.frequency": {
+          "type": "string",
+          "enum": [
+            "quiet",
+            "normal",
+            "chatty"
+          ],
+          "default": "normal",
+          "scope": "application",
+          "description": "Frequency of ordinary dialogue."
+        },
+        "zundaCode.dialogue.rare.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Allow rare dialogue."
+        },
+        "zundaCode.reactions.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "React to edits, saves, diagnostics, and tasks."
+        },
+        "zundaCode.interaction.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Allow clicking the character."
+        },
+        "zundaCode.appearance.timeOfDay.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Change room atmosphere with local time."
+        },
+        "zundaCode.idle.sleepAfterMinutes": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "maximum": 120,
+          "scope": "application",
+          "description": "Minutes until sleeping; 0 disables sleep."
+        },
+        "zundaCode.breakReminder.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Suggest occasional breaks in dialogue."
+        },
+        "zundaCode.breakReminder.intervalMinutes": {
+          "type": "number",
+          "default": 30,
+          "minimum": 15,
+          "maximum": 120,
+          "scope": "application",
+          "description": "Minutes before suggesting a break."
+        }
+      }
     },
     "themes": [
       {

@@ -1,5 +1,11 @@
 # 変更履歴
 
+## Unreleased — Phase 5
+
+- VS Code標準の設定を追加し、表示・アニメーション・セリフ・リアクション・睡眠・休憩提案を切り替え可能にした。
+- 設定の即時反映、View非表示時の停止、ローカルVSIXの配布物確認を整備した。
+- Restricted Mode対応宣言とセキュリティ・性能レビュー文書を追加した。GUI実機確認は未実施。
+
 ## 0.0.1 - 開発中
 
 - TypeScript、pnpm、esbuild、ESLint、Prettier、Vitestの開発基盤を追加。

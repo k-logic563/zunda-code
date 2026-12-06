@@ -3,6 +3,7 @@ src/**
 scripts/**
 tests/**
 docs/**
+!docs/asset-licenses.md
 fixtures/**
 node_modules/**
 **/*.map

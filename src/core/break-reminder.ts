@@ -5,9 +5,14 @@ export const breakTimings = {
 } as const;
 
 export class BreakReminder {
+  private intervalMs: number = breakTimings.workMs;
   private started: number | undefined;
   private lastActivity: number | undefined;
   private lastSuggestion = -Infinity;
+
+  setIntervalMinutes(minutes: number): void {
+    this.intervalMs = minutes * 60_000;
+  }
 
   activity(now: number): void {
     if (
@@ -28,7 +33,7 @@ export class BreakReminder {
       return false;
     }
     if (
-      now - this.started < breakTimings.workMs ||
+      now - this.started < this.intervalMs ||
       now - this.lastSuggestion < breakTimings.cooldownMs
     )
       return false;

@@ -6,6 +6,11 @@ import {
   type SpriteState,
   ZundaRoomProvider,
 } from './providers/zunda-room-provider';
+import {
+  affectsZundaSettings,
+  readSettings,
+  settingKeys,
+} from './config/settings';
 
 export function activate(context: vscode.ExtensionContext): void {
   const styleRoot = vscode.Uri.joinPath(
@@ -35,11 +40,72 @@ export function activate(context: vscode.ExtensionContext): void {
     sprites,
     [styleRoot, spriteRoot],
   );
+  provider.updateSettings(readSettings());
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider('zundaCode.room', provider, {
       webviewOptions: { retainContextWhenHidden: false },
     }),
     provider,
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (affectsZundaSettings(event)) provider.updateSettings(readSettings());
+    }),
+  );
+
+  const configuration = () => vscode.workspace.getConfiguration('zundaCode');
+  const toggle = (key: string) => async () => {
+    const value = configuration().get<boolean>(key);
+    if (typeof value !== 'boolean') return;
+    await configuration().update(
+      key,
+      !value,
+      vscode.ConfigurationTarget.Global,
+    );
+  };
+  context.subscriptions.push(
+    vscode.commands.registerCommand('zundaCode.openRoom', async () => {
+      if (!readSettings().characterEnabled)
+        await configuration().update(
+          'character.enabled',
+          true,
+          vscode.ConfigurationTarget.Global,
+        );
+      await vscode.commands.executeCommand('zundaCode.room.focus');
+    }),
+    vscode.commands.registerCommand(
+      'zundaCode.toggleCharacter',
+      toggle('character.enabled'),
+    ),
+    vscode.commands.registerCommand(
+      'zundaCode.toggleAnimation',
+      toggle('animation.enabled'),
+    ),
+    vscode.commands.registerCommand(
+      'zundaCode.toggleDialogue',
+      toggle('dialogue.enabled'),
+    ),
+    vscode.commands.registerCommand('zundaCode.openSettings', () =>
+      vscode.commands.executeCommand(
+        'workbench.action.openSettings',
+        'zundaCode',
+      ),
+    ),
+    vscode.commands.registerCommand('zundaCode.resetSettings', async () => {
+      const decision = await vscode.window.showWarningMessage(
+        'Reset Zunda Code user settings?',
+        { modal: true },
+        'Reset',
+      );
+      if (decision !== 'Reset') return;
+      const config = configuration();
+      for (const key of settingKeys) {
+        if (config.inspect(key)?.globalValue !== undefined)
+          await config.update(
+            key,
+            undefined,
+            vscode.ConfigurationTarget.Global,
+          );
+      }
+    }),
   );
 
   if (context.extensionMode === vscode.ExtensionMode.Development) {

@@ -1,5 +1,13 @@
 # Phase 1・Phase 2の検証
 
+## Phase 5の設定・品質確認
+
+`pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm format:check` を実行します。設定の初期値、不正値、発話頻度、Viewのwhen clauseは自動テスト対象です。`pnpm audit --json` と `pnpm licenses list --json` で依存関係を確認します。
+
+F5でDevelopment Hostを起動し、VS Codeの設定で `Zunda Code` を検索します。CharacterをオフにしたらViewが隠れ、再オンでIDLEから復帰することを確認します。Animationオフで全状態が静止し、OSのReduced Motionも優先されることを確認します。Dialogue、Rare、Reactions、Interaction、Time of Day、Sleep (0と1分)、Break Reminderの各設定を切り替え、停止・再開を確認します。quiet/normal/chattyの発話間隔は実時間または開発者ツールで確認します。small/medium/large/autoはViewを狭く・低くして確認します。Zoomと高コントラストテーマ、キーボードのフォーカス表示も確認します。Viewの折りたたみ・再表示と設定変更を繰り返し、Developer: Show Running ExtensionsとプロセスエクスプローラーでCPU・メモリを比較します。
+
+`pnpm package` の後、`unzip -Z1 zunda-code-0.0.1.vsix` で配布ファイル一覧を確認し、VS Codeの「Install from VSIX...」で本人の環境へローカルインストールします。テーマ、View、設定の反映を確認し、開発プレビューが通常モードで実行できないことを確認します。Webview開発者ツールでCSP違反とZunda Code由来の外部通信を確認します。Restricted Mode、Remote SSH、Dev Containers、WSL、Windows、Linuxは未検証です。
+
 この手順はZunda Darkの配色確認用です。`fixtures/theme-preview/` のファイルは実行やビルドを目的としません。
 
 ## 自動テスト

@@ -777,9 +777,9 @@ pnpm build
 
 ## 24. Project Status
 
-Current Phase: Phase 4 — 実装中（GUI検証待ち）
+Current Phase: Phase 5 — 実装中（GUI・VSIX実機検証待ち）
 
-Phase 1の開発基盤とZunda Dark、Phase 2のZunda Room表示基盤、Phase 3の状態管理とイベント連動、Phase 4のセリフと交流・時間帯演出を実装した。GUIでの完了条件は未検証であり、各Phaseを完了扱いにしない。
+Phase 1の開発基盤とZunda Dark、Phase 2のZunda Room表示基盤、Phase 3の状態管理とイベント連動、Phase 4のセリフと交流・時間帯演出、Phase 5の設定と品質改善を実装した。GUIでの完了条件は未検証であり、各Phaseを完了扱いにしない。
 
 本ドキュメントに記載された機能は、実装済みであることを意味しない。
 

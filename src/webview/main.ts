@@ -68,8 +68,14 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   } else if (event.data.type === 'dialogueChanged') {
     speechElement.textContent = event.data.text ?? '';
     bubbleElement.classList.toggle('is-visible', event.data.text !== null);
-  } else {
+  } else if (event.data.type === 'timeOfDayChanged') {
     roomElement.dataset.timeOfDay = event.data.timeOfDay;
+  } else {
+    roomElement.dataset.animationEnabled = String(event.data.animationEnabled);
+    roomElement.dataset.spriteSize = event.data.spriteSize;
+    button.disabled = !event.data.interactionEnabled;
+    button.tabIndex = event.data.interactionEnabled ? 0 : -1;
+    button.setAttribute('aria-hidden', String(!event.data.interactionEnabled));
   }
 });
 

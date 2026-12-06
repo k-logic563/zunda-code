@@ -96,7 +96,14 @@ export function createAnimationCss(input: unknown): string {
     )
     .join(' ');
   const interaction = animations.happy;
-  return `${keyframes}\n.sprite-sheet[data-state="INTERACTING"] { animation: happy ${interaction.totalMs}ms steps(1, end) 1 forwards; }\n@media (prefers-reduced-motion: reduce) { ${reducedMotion} .sprite-sheet[data-state="INTERACTING"] { transform: translateX(-${interaction.frames[0].index * 25}%) !important; } }`;
+  const staticInteraction = `.sprite-sheet[data-state="INTERACTING"] { transform: translateX(-${interaction.frames[0].index * 25}%) !important; }`;
+  const staticDisabled = states
+    .map(
+      (state) =>
+        `.room[data-animation-enabled="false"] .sprite-sheet[data-state="${state.toUpperCase()}"] { transform: translateX(-${animations[state].frames[0].index * 25}%) !important; }`,
+    )
+    .join('\n');
+  return `${keyframes}\n.sprite-sheet[data-state="INTERACTING"] { animation: happy ${interaction.totalMs}ms steps(1, end) 1 forwards; }\n@media (prefers-reduced-motion: reduce) { ${reducedMotion} ${staticInteraction} }\n.room[data-animation-enabled="false"] .sprite-sheet { animation: none !important; }\n${staticDisabled}\n.room[data-animation-enabled="false"] ${staticInteraction}`;
 }
 
 export function createIdleAnimationCss(input: unknown): string {

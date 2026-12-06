@@ -65,5 +65,32 @@ describe('webview protocol', () => {
       }),
     ).toBe(false);
     expect(isWebviewMessage({ type: 'ready', path: '/tmp/file' })).toBe(false);
+    expect(
+      isExtensionMessage({
+        type: 'appearanceChanged',
+        animationEnabled: false,
+        interactionEnabled: true,
+        spriteSize: 'large',
+        sequence: 4,
+      }),
+    ).toBe(true);
+    expect(
+      isExtensionMessage({
+        type: 'appearanceChanged',
+        animationEnabled: 'no',
+        interactionEnabled: true,
+        spriteSize: 'large',
+        sequence: 4,
+      }),
+    ).toBe(false);
+    expect(
+      isExtensionMessage({
+        type: 'appearanceChanged',
+        animationEnabled: true,
+        interactionEnabled: true,
+        spriteSize: 'huge',
+        sequence: 4,
+      }),
+    ).toBe(false);
   });
 });

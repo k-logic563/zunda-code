@@ -18,6 +18,7 @@ body {
 }
 
 .room {
+  --sprite-cap: 128px;
   display: grid;
   grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
   position: relative;
@@ -26,6 +27,14 @@ body {
   height: 100%;
   overflow: hidden;
   background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+}
+
+.room[data-sprite-size='small'] {
+  --sprite-cap: 96px;
+}
+
+.room[data-sprite-size='large'] {
+  --sprite-cap: 192px;
 }
 
 .wall {
@@ -55,7 +64,7 @@ body {
 }
 
 .stage {
-  --sprite-size: min(128px, 54cqh, max(0px, calc(100cqw - 12px)));
+  --sprite-size: min(var(--sprite-cap), 54cqh, max(0px, calc(100cqw - 12px)));
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -78,6 +87,10 @@ body {
 .character-button:focus-visible {
   outline: 2px solid var(--vscode-focusBorder, currentColor);
   outline-offset: 2px;
+}
+
+.character-button:disabled {
+  cursor: default;
 }
 
 .speech-area {
@@ -202,7 +215,7 @@ body {
   }
 
   .stage {
-    --sprite-size: min(128px, 90cqh, max(0px, calc(100cqw - 4px)));
+    --sprite-size: min(var(--sprite-cap), 90cqh, max(0px, calc(100cqw - 4px)));
     padding-bottom: 2px;
   }
 }
@@ -214,6 +227,10 @@ body {
   .speech-bubble {
     transition: none;
   }
+}
+
+.room[data-animation-enabled='false'] .sprite-sheet {
+  animation: none !important;
 }
 
 @media (forced-colors: active) {

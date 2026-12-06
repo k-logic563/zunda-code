@@ -64,4 +64,26 @@ describe('DialogueController', () => {
     expect(shown.at(-1)).toBeNull();
     controller.stop();
   });
+
+  it('recalculates frequency without adding timers and can disable rare speech', () => {
+    const shown: (string | null)[] = [];
+    const controller = new DialogueController(
+      (text) => shown.push(text),
+      new DialogueSelector(() => 0),
+      () => 0,
+    );
+    controller.configure('quiet', false, false, 30);
+    controller.start();
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(179_999);
+    expect(shown).toEqual([]);
+    controller.configure('chatty', false, false, 30);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(30_000);
+    expect(shown.at(-1)).toContain('のんびり');
+    expect(controller.speak('RARE')).toBe(false);
+    expect(controller.speak('BREAK')).toBe(false);
+    controller.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

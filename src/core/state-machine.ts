@@ -14,12 +14,30 @@ export class CharacterStateMachine {
   private readonly idle = new IdleDetector(() => this.sleep());
   private current: CharacterState = 'IDLE';
   private active = false;
+  private sleepMinutes = 10;
   private lastInteraction = -Infinity;
 
   constructor(private readonly onChange: (state: CharacterState) => void) {}
 
   get state(): CharacterState {
     return this.current;
+  }
+
+  setSleepAfterMinutes(minutes: number): void {
+    const previous = this.sleepMinutes;
+    this.sleepMinutes = minutes;
+    this.idle.setDuration(minutes);
+    if (minutes === 0 && this.base === 'SLEEPING') {
+      this.base = 'IDLE';
+      this.emit();
+    }
+    if (
+      this.active &&
+      previous === 0 &&
+      minutes > 0 &&
+      this.base !== 'SLEEPING'
+    )
+      this.idle.reset();
   }
 
   start(): void {

@@ -19,6 +19,7 @@ vi.mock('vscode', () => {
   };
 });
 import { createIdleAnimationCss } from '../../src/webview/animation.mts';
+import { defaults } from '../../src/config/settings';
 import {
   createRoomHtml,
   ZundaRoomProvider,
@@ -101,6 +102,7 @@ describe('Zunda Room', () => {
       id: 'zundaCode.room',
       name: 'Zunda Room',
       type: 'webview',
+      when: 'config.zundaCode.character.enabled',
     });
     expect(manifest.activationEvents).toEqual([]);
   });
@@ -223,7 +225,9 @@ describe('Zunda Room', () => {
       /grid-template-rows:\s*minmax\(0, 2fr\) minmax\(0, 3fr\)/,
     );
     expect(css).toMatch(/\.speech-area\s*\{[^}]*align-items:\s*flex-end/);
-    expect(css).toMatch(/\.stage\s*\{[^}]*--sprite-size:\s*min\(128px, 54cqh/);
+    expect(css).toMatch(
+      /\.stage\s*\{[^}]*--sprite-size:\s*min\(var\(--sprite-cap\), 54cqh/,
+    );
     expect(css).toMatch(
       /font-size:\s*clamp\(10px, min\(5\.5cqh, 7cqw\), 13px\)/,
     );
@@ -235,6 +239,41 @@ describe('Zunda Room', () => {
     const webview = readFileSync(resolve(root, 'src/webview/main.ts'), 'utf8');
     expect(webview).toContain('textContent');
     expect(webview).not.toContain('innerHTML');
+  });
+
+  it('stops a visible room when disabled and restarts without duplicate view listeners', () => {
+    const uri = fakeUri('vscode-resource:/asset');
+    const sprites = Object.fromEntries(
+      ['IDLE', 'WORKING', 'HAPPY', 'ERROR', 'SLEEPING'].map((state) => [
+        state,
+        uri,
+      ]),
+    ) as Record<
+      'IDLE' | 'WORKING' | 'HAPPY' | 'ERROR' | 'SLEEPING',
+      vscode.Uri
+    >;
+    const provider = new ZundaRoomProvider(uri, uri, sprites, [uri]);
+    const room = fakeView();
+    provider.resolveWebviewView(room.view);
+    provider.updateSettings({ ...defaults, characterEnabled: false });
+    expect(room.webview.html).toBe('');
+    provider.updateSettings({
+      ...defaults,
+      characterEnabled: true,
+      animationEnabled: false,
+      interactionEnabled: false,
+      spriteSize: 'large',
+    });
+    expect(room.webview.html).toContain('data-animation-enabled="false"');
+    expect(room.webview.html).toContain('data-sprite-size="large"');
+    expect(room.webview.html).toContain('disabled tabindex="-1"');
+    room.receive({ type: 'ready' });
+    const before = room.posted.length;
+    room.receive({ type: 'characterClicked' });
+    expect(room.posted).toHaveLength(before);
+    expect(room.listenerCounts()).toEqual([1, 1, 1]);
+    provider.dispose();
+    expect(room.listenerCounts()).toEqual([0, 0, 0]);
   });
 
   it('uses the manifest order and timing to generate CSS animation', () => {

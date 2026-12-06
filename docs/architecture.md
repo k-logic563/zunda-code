@@ -1,14 +1,16 @@
 # アーキテクチャ
 
-## 現在（Phase 1〜4）
+## 現在（Phase 1〜5）
+
+`src/config/settings.ts` が設定の初期値・正規化・影響判定を一元管理します。設定は `application` scopeで、Extension Hostの設定変更イベントで更新します。Viewの表示は `config.zundaCode.character.enabled` のwhen clauseに従い、Providerも非表示時・無効時に購読とタイマーを停止します。発話頻度・睡眠時間・休憩間隔は各Controllerへ渡し、Webviewには表示に必要なアニメーション可否、操作可否、希望スプライトサイズだけを送信します。サイズはCSSのコンテナ相対単位でViewの幅・高さに制限されます。設定でセキュリティ制限は変更されません。
 
 - `themes/zunda-dark.json` は静的テーマで、Zunda Roomの起動を必要としません。
-- `src/extension.ts` はView Providerを登録します。開発モードのみプレビューコマンドを登録します。Viewは自動で開きません。
+- `src/extension.ts` はView Provider、ユーザー向けコマンド、設定変更購読を登録します。開発モードのみプレビューコマンドを登録します。Viewは自動で開きません。
 - `src/providers/zunda-room-provider.ts` はWebview、CSP、可視状態、ready同期、連番付き状態通知を管理します。隠れたViewのHTMLと状態を破棄します。
 - `src/core/state-machine.ts` は基本状態（IDLE、WORKING、SLEEPING）と一時反応（HAPPY、ERROR、INTERACTING）を分離します。優先順位はERROR、HAPPY、INTERACTING、基本状態です。古い反応はキューに貯めません。
-- `src/core/idle-detector.ts` は10分の単発タイマーを管理します。`src/core/vscode-events.ts` はView可視中だけ公式APIを購読し、非表示時に全購読とタイマーを破棄します。
+- `src/core/idle-detector.ts` は設定可能な単発タイマーを管理します。初期値は10分で、0なら停止します。`src/core/vscode-events.ts` はView可視中だけ必要な公式APIを購読し、非表示時に全購読とタイマーを破棄します。
 - `src/core/events.ts` は保存と診断のクールダウン、タスク終了コードの判定を純粋なロジックに分離します。
-- `src/shared/messages.ts` は双方向メッセージを実行時に検証します。Hostからは状態・セリフ・時間帯と連番、Webviewからは`ready`と`characterClicked`のみです。
+- `src/shared/messages.ts` は双方向メッセージを実行時に検証します。Hostからは状態・セリフ・時間帯・表示設定と連番、Webviewからは`ready`と`characterClicked`のみです。
 - `src/webview/main.ts` は受信状態に応じて画像とCSSアニメーションを切り替えます。画像を一度だけ先読みし、読み込み失敗時はIDLEへ戻します。IDLEも失敗した場合は画像を隠します。
 - `src/webview/animation.mts` はmanifestを検証し、各状態のCSSキーフレームを生成します。`scripts/build.mjs` はHost、CSS、Webviewスクリプトを別ビルドします。
 

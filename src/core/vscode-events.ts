@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { timings } from './character-state';
 import { DiagnosticTracker, SaveTracker, taskReaction } from './events';
 import { CharacterStateMachine } from './state-machine';
+import { defaults, type ZundaSettings } from '../config/settings';
 
 export type SessionCallbacks = {
   activity?: () => void;
@@ -20,79 +21,101 @@ export class VscodeEventSession implements vscode.Disposable {
     private readonly callbacks: SessionCallbacks = {},
   ) {}
 
-  start(): void {
+  start(settings: ZundaSettings = defaults): void {
     if (this.active) return;
     this.active = true;
     this.diagnostics = new DiagnosticTracker();
     this.saves = new SaveTracker();
     this.machine.start();
-    this.resetDiagnosticBaseline();
-    this.listeners.push(
-      vscode.workspace.onDidChangeTextDocument((event) => {
-        if (
-          event.contentChanges.length === 0 ||
-          event.document !== vscode.window.activeTextEditor?.document
-        )
-          return;
-        this.machine.edit();
-        this.callbacks.activity?.();
-      }),
-      vscode.workspace.onDidSaveTextDocument((document) => {
-        if (document !== vscode.window.activeTextEditor?.document) return;
-        this.machine.activity();
-        this.callbacks.activity?.();
-        if (this.saves.accept(Date.now())) {
-          this.machine.react('HAPPY', timings.saveHappyMs);
-          this.callbacks.reaction?.('HAPPY_SAVE');
-        }
-      }),
-      vscode.languages.onDidChangeDiagnostics((event) => {
-        const activeUri = vscode.window.activeTextEditor?.document.uri;
-        if (
-          !activeUri ||
-          !event.uris.some((uri) => uri.toString() === activeUri.toString())
-        )
-          return;
-        if (this.diagnosticTimer !== undefined)
-          clearTimeout(this.diagnosticTimer);
-        this.diagnosticTimer = setTimeout(() => {
-          this.diagnosticTimer = undefined;
-          const count = this.countActiveErrors();
-          if (this.diagnostics.update(count, Date.now())) {
-            this.machine.react('ERROR', timings.diagnosticReactionMs);
-            this.callbacks.reaction?.('ERROR');
+    if (settings.reactionsEnabled) {
+      this.resetDiagnosticBaseline();
+      this.listeners.push(
+        vscode.workspace.onDidChangeTextDocument((event) => {
+          if (
+            event.contentChanges.length === 0 ||
+            event.document !== vscode.window.activeTextEditor?.document
+          )
+            return;
+          this.machine.edit();
+          this.callbacks.activity?.();
+        }),
+        vscode.workspace.onDidSaveTextDocument((document) => {
+          if (document !== vscode.window.activeTextEditor?.document) return;
+          this.machine.activity();
+          this.callbacks.activity?.();
+          if (this.saves.accept(Date.now())) {
+            this.machine.react('HAPPY', timings.saveHappyMs);
+            this.callbacks.reaction?.('HAPPY_SAVE');
           }
-        }, timings.diagnosticDebounceMs);
-      }),
-      vscode.tasks.onDidEndTaskProcess((event) => {
-        const reaction = taskReaction(event.exitCode);
-        if (!reaction) return;
-        this.machine.activity();
-        this.callbacks.activity?.();
-        this.machine.react(reaction, timings.taskReactionMs);
-        this.callbacks.reaction?.(
-          reaction === 'HAPPY' ? 'HAPPY_SUCCESS' : 'ERROR',
+        }),
+        vscode.languages.onDidChangeDiagnostics((event) => {
+          const activeUri = vscode.window.activeTextEditor?.document.uri;
+          if (
+            !activeUri ||
+            !event.uris.some((uri) => uri.toString() === activeUri.toString())
+          )
+            return;
+          if (this.diagnosticTimer !== undefined)
+            clearTimeout(this.diagnosticTimer);
+          this.diagnosticTimer = setTimeout(() => {
+            this.diagnosticTimer = undefined;
+            const count = this.countActiveErrors();
+            if (this.diagnostics.update(count, Date.now())) {
+              this.machine.react('ERROR', timings.diagnosticReactionMs);
+              this.callbacks.reaction?.('ERROR');
+            }
+          }, timings.diagnosticDebounceMs);
+        }),
+        vscode.tasks.onDidEndTaskProcess((event) => {
+          const reaction = taskReaction(event.exitCode);
+          if (!reaction) return;
+          this.machine.activity();
+          this.callbacks.activity?.();
+          this.machine.react(reaction, timings.taskReactionMs);
+          this.callbacks.reaction?.(
+            reaction === 'HAPPY' ? 'HAPPY_SUCCESS' : 'ERROR',
+          );
+        }),
+      );
+    }
+    if (
+      settings.reactionsEnabled ||
+      settings.sleepAfterMinutes > 0 ||
+      (settings.breakReminderEnabled && settings.dialogueEnabled)
+    ) {
+      if (!settings.reactionsEnabled)
+        this.listeners.push(
+          vscode.workspace.onDidChangeTextDocument((event) => {
+            if (
+              event.contentChanges.length === 0 ||
+              event.document !== vscode.window.activeTextEditor?.document
+            )
+              return;
+            this.machine.activity();
+            this.callbacks.activity?.();
+          }),
         );
-      }),
-      vscode.window.onDidChangeActiveTextEditor(() => {
-        this.cancelDiagnosticTimer();
-        this.resetDiagnosticBaseline();
-        this.machine.activity();
-        this.callbacks.activity?.();
-      }),
-      vscode.window.onDidChangeTextEditorSelection((event) => {
-        if (event.textEditor === vscode.window.activeTextEditor) {
+      this.listeners.push(
+        vscode.window.onDidChangeActiveTextEditor(() => {
+          this.cancelDiagnosticTimer();
+          if (settings.reactionsEnabled) this.resetDiagnosticBaseline();
           this.machine.activity();
           this.callbacks.activity?.();
-        }
-      }),
-      vscode.window.onDidChangeWindowState((state) => {
-        if (state.focused) {
-          this.machine.activity();
-          this.callbacks.activity?.();
-        }
-      }),
-    );
+        }),
+        vscode.window.onDidChangeTextEditorSelection((event) => {
+          if (event.textEditor === vscode.window.activeTextEditor) {
+            this.machine.activity();
+            this.callbacks.activity?.();
+          }
+        }),
+        vscode.window.onDidChangeWindowState((state) => {
+          if (state.focused) {
+            this.machine.activity();
+            this.callbacks.activity?.();
+          }
+        }),
+      );
+    }
   }
 
   dispose(): void {
