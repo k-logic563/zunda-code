@@ -1,3 +1,5 @@
+> Phase 6の公開前確認では `docs/release.md` のチェックリストも参照してください。
+
 # Phase 1・Phase 2の検証
 
 ## Phase 5の設定・品質確認
@@ -6,7 +8,7 @@
 
 F5でDevelopment Hostを起動し、VS Codeの設定で `Zunda Code` を検索します。CharacterをオフにしたらViewが隠れ、再オンでIDLEから復帰することを確認します。Animationオフで全状態が静止し、OSのReduced Motionも優先されることを確認します。Dialogue、Rare、Reactions、Interaction、Time of Day、Sleep (0と1分)、Break Reminderの各設定を切り替え、停止・再開を確認します。quiet/normal/chattyの発話間隔は実時間または開発者ツールで確認します。small/medium/large/autoはViewを狭く・低くして確認します。Zoomと高コントラストテーマ、キーボードのフォーカス表示も確認します。Viewの折りたたみ・再表示と設定変更を繰り返し、Developer: Show Running ExtensionsとプロセスエクスプローラーでCPU・メモリを比較します。
 
-`pnpm package` の後、`unzip -Z1 zunda-code-0.0.1.vsix` で配布ファイル一覧を確認し、VS Codeの「Install from VSIX...」で本人の環境へローカルインストールします。テーマ、View、設定の反映を確認し、開発プレビューが通常モードで実行できないことを確認します。Webview開発者ツールでCSP違反とZunda Code由来の外部通信を確認します。Restricted Mode、Remote SSH、Dev Containers、WSL、Windows、Linuxは未検証です。
+`pnpm package` の後、`unzip -Z1 zunda-code-0.1.0.vsix` で配布ファイル一覧を確認し、VS Codeの「Install from VSIX...」で本人の環境へローカルインストールします。テーマ、View、設定の反映を確認し、開発プレビューが通常モードで実行できないことを確認します。Webview開発者ツールでCSP違反とZunda Code由来の外部通信を確認します。Restricted Mode、Remote SSH、Dev Containers、WSL、Windows、Linuxは未検証です。
 
 この手順はZunda Darkの配色確認用です。`fixtures/theme-preview/` のファイルは実行やビルドを目的としません。
 
@@ -51,11 +53,11 @@ Webviewには状態切り替え用の最小限のJavaScriptがあります。ユ
 pnpm package
 ```
 
-プロジェクト直下に `zunda-code-0.0.1.vsix` が生成されます。拡張機能ビューのメニューから「Install from VSIX...」を選び、このファイルを指定してください。インストール後は別のフォルダーを開き、テーマ一覧から「Zunda Dark」を選んでください。目視検証にはこのプロジェクトの `fixtures/theme-preview/` を開いても構いません。
+プロジェクト直下に `zunda-code-0.1.0.vsix` が生成されます。拡張機能ビューのメニューから「Install from VSIX...」を選び、このファイルを指定してください。インストール後は別のフォルダーを開き、テーマ一覧から「Zunda Dark」を選んでください。目視検証にはこのプロジェクトの `fixtures/theme-preview/` を開いても構いません。
 
 `publisher` の `zunda-code-local` はローカル検証に必要な仮IDです。正式な公開IDではありません。`pnpm package` はVSIXを生成するだけで、Marketplaceへの公開は行いません。配布物には `fixtures/`、テスト、開発設定を含めません。生成したVSIXはGitの管理対象から除外しています。
 
-`unzip -Z1 zunda-code-0.0.1.vsix` で配布内容を確認できます。Phase 3では `extension/dist/webview/style.css`、`main.js`、5種類のPNG、`manifest.json` が含まれ、旧仮素材が含まれないことを確認してください。
+`unzip -Z1 zunda-code-0.1.0.vsix` で配布内容を確認できます。Phase 3では `extension/dist/webview/style.css`、`main.js`、5種類のPNG、`manifest.json` が含まれ、旧仮素材が含まれないことを確認してください。
 
 ライセンスとリポジトリURLは未決定のため、パッケージ時はその確認を明示的に省略しています。`@vscode/vsce` の推移依存にある `minimatch` は、既知の脆弱性を避けるため修正版へ固定しています。公開準備時には正式な情報と依存関係を再確認します。
 
@@ -74,7 +76,7 @@ pnpm package
 
 ## Phase 3のVSIX確認
 
-`pnpm package`でローカルVSIXを作成し、`unzip -Z1 zunda-code-0.0.1.vsix`で`extension/assets/sprites/zundamon/`の5 PNGと`manifest.json`、`extension/dist/webview/main.js`、`style.css`、テーマが入っていることを確認します。VS Codeの拡張機能ビューから「Install from VSIX...」を選び、ローカルの別のHostで表示とイベント連動を確認してください。公開・他者への配布条件は未確認です。Marketplaceへは公開しません。
+`pnpm package`でローカルVSIXを作成し、`unzip -Z1 zunda-code-0.1.0.vsix`で`extension/assets/sprites/zundamon/`の5 PNGと`manifest.json`、`extension/dist/webview/main.js`、`style.css`、テーマが入っていることを確認します。VS Codeの拡張機能ビューから「Install from VSIX...」を選び、ローカルの別のHostで表示とイベント連動を確認してください。公開・他者への配布条件は未確認です。Marketplaceへは公開しません。
 
 ## Phase 4の手動確認
 
@@ -83,7 +85,7 @@ pnpm package
 3. 開発用「Zunda Code: Preview Character State」で`State: INTERACTING`、`Dialogue: RARE`、`Dialogue: BREAK`、`Atmosphere: MORNING`などを選びます。各状態、全セリフカテゴリー、4時間帯の背景を確認できます。`RESET`で通常動作に戻します。10分や30分待つ必要はありません。
 4. 編集・保存・VS Code Taskの成功・失敗・新規エラー時に対応するセリフが出て、数秒後に消えるか確認します。60〜120秒のIDLE発話、90〜180秒のWORKING発話、30分継続後の休憩提案は実時間で確認する場合のみ待ちます。プレビューは見た目の確認用です。
 5. サイドバー幅変更、低いView、ライト／ダーク／ハイコントラストテーマ、OSのreduced-motion設定で吹き出し、背景、スプライト、フォーカス表示を確認します。黒い左余白、横スクロール、キャラクターの位置ずれ、CSP違反、外部通信、JavaScriptエラーがないことをWebview開発者ツールで確認します。
-6. `pnpm package`で作ったVSIXをローカルのVS Codeへインストールし、`unzip -Z1 zunda-code-0.0.1.vsix`で`extension/assets/dialogues/ja.json`と5 PNG、manifest、Webview JS/CSSが入ることを確認します。通常のVSIXでは開発用プレビューコマンドが実行できないことも確認します。
+6. `pnpm package`で作ったVSIXをローカルのVS Codeへインストールし、`unzip -Z1 zunda-code-0.1.0.vsix`で`extension/assets/dialogues/ja.json`と5 PNG、manifest、Webview JS/CSSが入ることを確認します。通常のVSIXでは開発用プレビューコマンドが実行できないことも確認します。
 
 自動テストではセリフ選択、優先度と表示時間、INTERACTING、時間境界、休憩判定、メッセージ検証を確認します。実際のアニメーション速度、背景の見え方、キーボード操作、WebviewのCSP動作はGUI確認が必要です。INTERACTING専用スプライトは未制作で、HAPPY素材を一時利用しています。
 

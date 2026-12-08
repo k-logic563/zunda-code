@@ -1,12 +1,14 @@
 {
   "name": "zunda-code",
   "displayName": "Zunda Code",
-  "description": "A playful, minimal VS Code experience inspired by Zundamon.",
-  "version": "0.0.1",
+  "description": "A cozy VS Code theme and animated pixel-art companion inspired by Zundamon.",
+  "version": "0.1.0",
+  "icon": "assets/marketplace/icon.png",
   "publisher": "zunda-code-local",
   "private": true,
   "categories": [
-    "Themes"
+    "Themes",
+    "Other"
   ],
   "engines": {
     "vscode": "^1.96.0"
@@ -196,5 +198,14 @@
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.23.0",
+  "pricing": "Free",
+  "keywords": [
+    "zundamon",
+    "zunda",
+    "theme",
+    "dark theme",
+    "pixel art",
+    "companion"
+  ]
 }
