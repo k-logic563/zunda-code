@@ -55,11 +55,11 @@ pnpm package
 
 プロジェクト直下に `zunda-code-0.1.0.vsix` が生成されます。拡張機能ビューのメニューから「Install from VSIX...」を選び、このファイルを指定してください。インストール後は別のフォルダーを開き、テーマ一覧から「Zunda Dark」を選んでください。目視検証にはこのプロジェクトの `fixtures/theme-preview/` を開いても構いません。
 
-`publisher` の `zunda-code-local` はローカル検証に必要な仮IDです。正式な公開IDではありません。`pnpm package` はVSIXを生成するだけで、Marketplaceへの公開は行いません。配布物には `fixtures/`、テスト、開発設定を含めません。生成したVSIXはGitの管理対象から除外しています。
+`publisher` は正式IDの `k-lab` です。旧Beta版 `zunda-code-local.zunda-code` とは別の拡張機能として扱われます。`pnpm package` はVSIXを生成するだけで、Marketplaceへの公開は行いません。配布物には `fixtures/`、テスト、開発設定を含めません。生成したVSIXはGitの管理対象から除外しています。
 
 `unzip -Z1 zunda-code-0.1.0.vsix` で配布内容を確認できます。Phase 3では `extension/dist/webview/style.css`、`main.js`、5種類のPNG、`manifest.json` が含まれ、旧仮素材が含まれないことを確認してください。
 
-ライセンスとリポジトリURLは未決定のため、パッケージ時はその確認を明示的に省略しています。`@vscode/vsce` の推移依存にある `minimatch` は、既知の脆弱性を避けるため修正版へ固定しています。公開準備時には正式な情報と依存関係を再確認します。
+MITを独自ソフトウェアに適用し、キャラクター画像を対象外とします。リポジトリURLとREADME画像の公開HTTPS参照先は未設定です。現在のVSIXは相対画像参照を残すローカル検証用候補で、Marketplace公開前に画像URLと権利を確定して再生成します。`@vscode/vsce` の推移依存にある `minimatch` は、既知の脆弱性を避けるため修正版へ固定しています。公開準備時には正式な情報と依存関係を再確認します。
 
 ## Phase 3の目視検証
 
@@ -94,3 +94,7 @@ pnpm package
 開発用プレビューで短い`Dialogue: SLEEPING`と長い`Dialogue: RARE`を表示し、2行以上に折り返しても上端・左右が切れないことを確認します。IDLE、WORKING、HAPPY、ERROR、SLEEPING、INTERACTINGの各状態で吹き出しを表示し、特にHAPPYのジャンプ中も吹き出しとキャラクターが重ならないことを確認します。サイドバーを狭め、Zunda Roomの高さを順に300px、240px、160px、100px、80px程度へ縮め、VS Codeのズーム倍率も変更してください。幅と高さを同時に縮めた場合も確認します。吹き出しはViewの高さ・幅に応じて文字や余白が縮み、キャラクターも段階的な半減なしに縮むことを確認します。高さまたは幅が88px以下では吹き出しが一時的に隠れ、キャラクターが優先されます。部屋全体に横・縦スクロールバーが出ず、フェードイン・フェードアウト中もキャラクターの座標が動かないことを確認します。
 
 通常サイズでは128pxのキャラクターと13px前後の文字、コンパクト時は10〜11pxの文字を目安に確認します。長いセリフで吹き出し内だけにスクロールが出る場合は全文を読めること、吹き出しの上端に4〜8px程度の安全余白が残ることを確認します。床ラインと足元の位置も各サイズで確認してください。
+
+## 正式Publisher版リリース候補の実機確認
+
+旧Beta版を無効化またはアンインストールし、`k-lab.zunda-code` のVSIXを「Install from VSIX...」で導入します。Zunda Darkを選び、ExplorerのZunda Roomを開いてIDLE、編集時WORKING、保存時HAPPY、新規エラー時ERROR、無操作時SLEEPINGを確認します。セリフ、クリックとキーボード操作、12項目の設定、狭いViewでの文字とキャラクターのバランスを確認します。Viewを折りたたみ、再表示後の復帰を確認します。Webview開発者ツールでCSP違反、JavaScriptエラー、Zunda Code由来の外部通信を確認します。通常モードで開発用プレビューが実行できないことも確認します。CPU・メモリは「Developer: Show Running Extensions」とプロセスエクスプローラーで表示前後と繰り返し開閉後を比較します。Beta版の日常利用で問題が報告されていないことと、この候補版の結果を混同しません。GUI結果とMarketplace上のREADME画像表示は未検証です。

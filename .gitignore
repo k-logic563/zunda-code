@@ -3,3 +3,9 @@ dist/
 .DS_Store
 coverage/
 *.vsix
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key

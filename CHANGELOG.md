@@ -3,7 +3,8 @@
 ## 0.1.0 - 公開準備中
 
 - 公開用メタデータ、日英README、権利・ライセンス調査、公開手順と配布物検証を整備。Marketplaceへの公開は未実施。
-- ソフトウェアライセンス、素材の配布条件、Publisher、公開画像、実機検証は未確定。
+- 正式Publisher `k-lab` とMITライセンスを反映し、Marketplace用アイコンとメイン紹介画像を収録。公開用READMEを更新。
+- キャラクター素材の配布条件、README画像のHTTPS公開先、MIT著作権者の確認、正式版の実機検証は未完了。
 
 ## Unreleased — Phase 5
 

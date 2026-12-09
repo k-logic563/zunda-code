@@ -4,7 +4,15 @@
   "description": "A cozy VS Code theme and animated pixel-art companion inspired by Zundamon.",
   "version": "0.1.0",
   "icon": "assets/marketplace/icon.png",
-  "publisher": "zunda-code-local",
+  "publisher": "k-lab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/k-logic563/zunda-code.git"
+  },
+  "homepage": "https://github.com/k-logic563/zunda-code#readme",
+  "bugs": {
+    "url": "https://github.com/k-logic563/zunda-code/issues"
+  },
   "private": true,
   "categories": [
     "Themes",
@@ -179,7 +187,7 @@
   "scripts": {
     "dev": "node scripts/build.mjs --watch",
     "build": "node scripts/build.mjs --production",
-    "package": "pnpm build && vsce package --no-dependencies --allow-missing-repository --skip-license",
+    "package": "pnpm build && vsce package --no-dependencies",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -200,6 +208,7 @@
   },
   "packageManager": "pnpm@12.23.0",
   "pricing": "Free",
+  "license": "SEE LICENSE IN LICENSE",
   "keywords": [
     "zundamon",
     "zunda",
