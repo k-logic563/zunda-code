@@ -12,7 +12,7 @@
 - [ ] 紹介画像の原寸での写り込みを所有者が確認する。
 - [x] 実在するGit remoteを`repository`・`homepage`・`bugs`に反映し、`vsce`によるREADME画像・LICENSEリンクのHTTPS変換を確認。
 - [x] 既存GitHubリポジトリはPublic。README画像・LICENSE・Issuesの未ログイン表示は別途確認する。
-- [ ] 旧メールを含む7コミットの書き換えをリモートに反映し、旧参照・キャッシュ等の残存を確認する。独立したローカルコピーでの書き換えと照合は完了。
+- [x] 旧メールを含む7コミットを書き換え、`main`へ反映。公開対象の全9コミットのauthor・committerはnoreply。旧SHA・キャッシュ等の残存は別途扱う。
 - [ ] `k-lab.zunda-code`の登録可能性とPublisher管理権限を管理画面で確認する。
 - [x] ユーザーは正式Publisher版の主要機能と一部設定を確認。旧Beta版の併存により設定が見えない事象を把握。
 - [ ] 全設定、CSPと実行時通信、性能、Windows・Linux・Remote環境を確認する（未確認の範囲は公開後の既知の制約として扱う）。
@@ -32,9 +32,9 @@
 
 ## 公開手順（所有者が実施）
 
-1. **公開前確認:** Git管理対象、未追跡ファイル、全Git履歴と著作者情報を確認します。画像生成時の入力・参照素材とキャラクター素材のGitHub公開・Marketplace同梱権限を確認します。承認済みのMIT著作権者表記を維持し、書き換え済み履歴のリモート反映方法と残存リスクを確認してから差分を最終レビューします。
-2. **GitHub公開:** 既存のPublicリポジトリに、承認後に書き換え済み履歴を反映します。未ログイン状態でリポジトリ、README画像、LICENSE、Issuesを確認します。今回の作業ではpushしません。
-3. **Marketplace公開準備:** 履歴反映と画像素材の権利確認後に`pnpm package`を再実行し、VSIX内のREADME画像・LICENSEリンクのHTTPS変換、収録物、正式Publisher版の主要機能を確認します。重大な未解決事項がないことを確認します。
+1. **公開前確認:** Git管理対象、未追跡ファイル、全Git履歴と著作者情報を確認します。画像生成時の入力・参照素材とキャラクター素材のGitHub公開・Marketplace同梱権限を確認します。承認済みのMIT著作権者表記を維持し、書き換え済み履歴の反映結果と旧SHAの残存リスクを確認してから差分を最終レビューします。
+2. **GitHub公開:** 既存のPublicリポジトリの`main`には書き換え済み履歴が反映されています。未ログイン状態でリポジトリ、README画像、LICENSE、Issuesを確認します。
+3. **Marketplace公開準備:** 画像素材の権利確認後に`pnpm package`を再実行し、VSIX内のREADME画像・LICENSEリンクのHTTPS変換、収録物、正式Publisher版の主要機能を確認します。重大な未解決事項がないことを確認します。
 4. **Marketplace公開:** [Publisher管理画面](https://marketplace.visualstudio.com/manage)へサインインし、`k-lab`を選び、`New extension`から`Visual Studio Code`を選択して最終VSIXをアップロードします。管理画面と掲載ページでID、版、無料表示、ライセンス、README、画像を確認します。[公式公開手順](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)の手動アップロード方式です。PATは作成しません。
 5. **公開後:** Marketplace検索・新規インストールでZunda DarkとZunda Roomを確認し、README画像・LICENSE・GitHub Issuesの導線を確認します。公開したソースに一致する`v0.1.0`タグとGitHub Releaseを所有者が作成し、ロードマップを更新します。
 
@@ -47,14 +47,14 @@
 ## 公開を妨げる残課題
 
 - 画像生成時の入力・参照素材と第三者権利、キャラクター素材・アイコン・紹介画像のGitHub公開およびMarketplace配布権限。
-- 書き換え済みの履歴をGitHubへ反映し、旧参照・キャッシュ・fork・cloneに残る個人メールの扱いを確認する。
+- GitHubの旧SHA・キャッシュ・fork・cloneに残る個人メールの扱いを確認する。旧開発ディレクトリから旧履歴を再pushしない。
 - README画像・LICENSE参照の未ログイン確認と、公開後のMarketplace表示確認。
 
 ## Gitメールアドレスの対策状況
 
-[GitHub公式のメール設定手順](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)に沿い、所有者が確認したnoreplyアドレスがリポジトリ単位の`user.email`に設定されています。グローバルGit設定は変更していません。元の作業ディレクトリとGitHubの`main`は個人メールを含む旧履歴のままです。ローカルの独立コピーでは8コミット中7件のauthor・committerのメールだけを書き換え、コミットツリー、名前、日時、メッセージを照合しました。タグと署名付きコミットはありません。`git-filter-repo`は環境にないため、Git付属の`filter-branch`を独立コピーにのみ使用しました。バックアップと書き換え済みコピーは公開リポジトリ外に保管し、保存先は公開文書に含めません。
+[GitHub公式のメール設定手順](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)に沿い、所有者が確認したnoreplyアドレスをリポジトリ単位の`user.email`に設定しています。グローバルGit設定は変更していません。旧履歴の7コミットのauthor・committerのメールのみを置換し、名前、日時、メッセージ、ツリーの同一性を検証しました。GitHubの公開対象履歴は全9コミットがnoreplyで、公開参照は`main`のみです。タグと署名付きコミットはありません。元の開発ディレクトリには旧履歴が残るため、非公開バックアップとして保全して新履歴のcloneに入れ替えます。バックアップの個人的な保存先は公開文書に記載しません。
 
-リモートの`main`を再確認し、予期しない更新があれば停止します。所有者による明示的な承認後、期待する旧SHAを指定した`--force-with-lease`で`main`のみ反映します。旧履歴を持つ元の作業ディレクトリからpushしません。GitHub上に旧SHAやキャッシュが残る可能性があり、[GitHub公式の履歴削除手順](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)に従い、必要に応じてSupportへ相談します。forkや第三者cloneに残るコピーはGitHub上の参照更新だけでは消えません。画像素材の公開・配布権限は引き続き未確認です。
+旧コミットSHAやキャッシュがGitHubに残る可能性があり、[GitHub公式の履歴削除手順](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)に従い、必要に応じてSupportへ相談します。forkや第三者cloneに残るコピーはGitHubの参照更新だけでは消えません。画像素材の公開・配布権限は引き続き未確認です。
 
 ## 開発用署名パッケージのライセンス
 
