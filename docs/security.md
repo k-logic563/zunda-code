@@ -6,7 +6,7 @@ WebviewのCSPは `default-src 'none'`、`connect-src 'none'`、`object-src 'none
 
 設定は `application` scopeで、ワークスペース設定による変更を許可しません。Restricted Modeではワークスペースの内容を読み取らず、任意コードを実行しない構成として `untrustedWorkspaces.supported: true` を宣言しました。Restricted ModeでのGUI実機確認は未実施です。
 
-`package.json` の直接の実行時依存は0件です。`pnpm audit --json` の集計は `dependencies: 1`（ルートパッケージを含む）、`devDependencies: 312`、`optionalDependencies: 92`、合計329件で、報告された脆弱性は0件でした。これは監査データベースの範囲内の結果であり、安全性の完全な保証ではありません。依存ライセンス一覧は `pnpm licenses list --json` で取得できます。結果のうち開発用 `@vscode/vsce-sign` とそのmacOS用バイナリの2件は `Unknown` と表示されたため、公開前にライセンスを個別確認します。ソースコードとキャラクター素材の利用条件は別管理です。素材の第三者配布条件は未確認です。
+`package.json` の直接の実行時依存は0件です。以前の`pnpm audit --json`の集計は`dependencies: 1`（ルートパッケージを含む）、`devDependencies: 312`、`optionalDependencies: 92`、合計329件で、報告された脆弱性は0件でした。これは監査データベースの範囲内の結果であり、安全性の完全な保証ではありません。依存ライセンス一覧は`pnpm licenses list --json`で取得できます。開発用`@vscode/vsce-sign`とそのmacOS用バイナリの2件は機械的には`Unknown`でしたが、同梱のMicrosoft独自条件を確認済みです。VSIXには同梱されません。ソースコードとキャラクター素材の利用条件は別管理です。
 
 ## Phase 6の公開前再確認
 
@@ -16,8 +16,8 @@ WebviewのCSPは `default-src 'none'`、`connect-src 'none'`、`object-src 'none
 
 2026-12-09の再確認では`pnpm install --frozen-lockfile`が成功し、`pnpm audit`は既知の脆弱性0件を報告しました。直接の実行時依存は0件です。署名用の`@vscode/vsce-sign` 2.1.1とmacOS用2.0.8は開発時依存で、Microsoft独自条件の`LICENSE.txt`を確認済みです。20ファイルのVSIXには`node_modules`と署名パッケージを含みません。これらは監査範囲内の静的結果であり、実機の通信・CSP・リソース消費は未検証です。
 
-公開履歴のプライバシー再確認では、所有者が確認したGitHub noreplyアドレスがリポジトリ単位の`user.email`に有効であることを確認しました。旧履歴の7コミットにあった個人メールは独立したローカルコピーで置換され、書き換え後の履歴がGitHubの`main`に反映されました。公開対象の全9コミットのauthor・committerはnoreplyです。GitHubの公開参照は`main`のみで、ローカルで検証した書き換え後の最新SHAと一致します。元の開発ディレクトリには旧履歴が残っているため、そこからpushせず、新履歴のクリーンなcloneへ移行します。GitHub上の旧SHA、キャッシュ、fork、第三者cloneに旧メールが残る可能性があり、完全な削除は確認できません。バックアップの個人的な保存先は公開文書に記載しません。画像素材の公開・配布権限も未確認です。
+公開履歴のプライバシー再確認では、所有者が確認したGitHub noreplyアドレスがリポジトリ単位の`user.email`に有効であることを確認しました。旧履歴の7コミットにあった個人メールは独立したローカルコピーで置換され、書き換え後の履歴がGitHubの`main`に反映されました。公開対象履歴のauthor・committerはnoreplyです。GitHubの公開参照は`main`のみで、ローカルで検証した書き換え後の最新SHAと一致します。開発ディレクトリは新履歴のクリーンなcloneへ移行済みです。旧ディレクトリは非公開バックアップとして保全します。GitHub上の旧SHA、キャッシュ、fork、第三者cloneに旧メールが残る可能性があり、完全な削除は確認できません。バックアップの個人的な保存先は公開文書に記載しません。画像素材の制作経緯と公開条件は`docs/asset-licenses.md`に整理しています。
 
 GitHub APIで確認できたリモート参照は`main`のみで、Pull Requestは0件です。参照・PRの確認は取得時点の結果であり、将来の変更やGitHub内部キャッシュの不存在を示しません。`.gitignore`に`.env`、ログ、鍵ファイルの除外を追加済みです。VSIXに開発依存や個人パスは含まれません。
 
-今回の環境ではオンラインの`pnpm audit`がネットワーク接続待ちで完了しませんでした。`pnpm audit --offline`はローカル監査情報に基づき「No known vulnerabilities found」と報告しました。オンラインの最新データによる再監査は未完了です。正式Publisher版の主要機能と一部設定はユーザーが確認していますが、実行時Network・CSP違反・CPU・メモリは未確認です。
+過去の環境ではオンラインの`pnpm audit`がネットワーク接続待ちで完了せず、`pnpm audit --offline`はローカル監査情報に基づき「No known vulnerabilities found」と報告しました。今回の`pnpm audit`も「No known vulnerabilities found」で終了しました。監査情報の範囲を超えた安全性は保証しません。正式Publisher版の主要機能と一部設定はユーザーが確認していますが、実行時Network・CSP違反・CPU・メモリは未確認です。

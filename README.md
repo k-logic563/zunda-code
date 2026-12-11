@@ -4,11 +4,9 @@
 
 Zunda Codeは、ずんだもんの世界観をモチーフにした無料のVisual Studio Code拡張機能です。日常的に使えるダークテーマ「Zunda Dark」と、Explorer内でドット絵が動く「Zunda Room」を提供します。**非公式の個人ファンプロジェクト**であり、東北ずん子・ずんだもんプロジェクトによる公式製品ではありません。
 
-> **公開準備中:** v0.1.0はMarketplace未公開です。画像素材の配布権限、Git履歴のメールアドレス、公開リポジトリ上でのリンク表示を確認します。
+素材の制作経緯と適用条件は[素材・権利台帳](docs/asset-licenses.md)にまとめています。
 
 ![Zunda DarkのTypeScript画面と、キャラクターと吹き出しを表示したZunda Room](assets/marketplace/zunda-dark.png)
-
-Marketplace上の画像表示は、GitHubリポジトリのPublic化とリンクの確認後に確定します。
 
 ## Features / 主な機能
 
@@ -21,7 +19,7 @@ Marketplace上の画像表示は、GitHubリポジトリのPublic化とリンク
 
 ## Installation / インストールと利用
 
-Marketplace公開前は本人によるローカル検証のみを想定しています。`pnpm package` でVSIXを生成し、VS Codeの拡張機能ビューのメニューから「Install from VSIX...」を選びます。旧Beta版 `zunda-code-local.zunda-code` は先に無効化またはアンインストールします。既存設定は無断で変更・削除しません。キャラクター素材の条件が確定するまで第三者にVSIXを配布しないでください。
+Marketplace掲載後は拡張機能ビューで `Zunda Code` を検索してインストールできます。ローカルでは`pnpm package`でVSIXを生成し、拡張機能ビューのメニューから「Install from VSIX...」を選べます。旧Beta版 `zunda-code-local.zunda-code` は先に無効化またはアンインストールします。既存設定は無断で変更・削除しません。
 
 インストール後、「Preferences: Color Theme」で **Zunda Dark** を選びます。テーマは自動適用されません。キャラクターはExplorerの **Zunda Room** を展開して表示します。設定は「Preferences: Open Settings」で `Zunda Code` を検索してください。キャラクターとセリフは個別に無効化できます。
 
@@ -56,17 +54,17 @@ VS Code 1.96以降を対象とします。開発環境はNode.js 24以上とpnpm
 
 ## License / ライセンス
 
-本プロジェクト独自のソースコード、HTML、CSS、カラーテーマ、キャラクター制御ロジックは [MIT License](LICENSE) を適用します。著作権者表記は `Copyright (c) 2026 k-lab` と確定しています。**5種類のキャラクタースプライトPNG、Marketplace用アイコン、紹介スクリーンショット、ずんだもんの名称・デザイン等の第三者の権利はMITの対象外**です。第三者の依存パッケージには各自の利用条件が適用されます。画像素材の公開・配布権限は別途確認中です。
+本プロジェクト独自のソースコード、HTML、CSS、カラーテーマ、キャラクター制御ロジックは [MIT License](LICENSE) を適用します。著作権者表記は `Copyright (c) 2026 k-lab` と確定しています。**5種類のキャラクタースプライトPNG、Marketplace用アイコン、紹介スクリーンショット、ずんだもんの名称・デザイン等の第三者の権利はMITの対象外**です。第三者の依存パッケージには各自の利用条件が適用されます。画像素材の公開条件は[素材・権利台帳](docs/asset-licenses.md)を参照してください。
 
 ## Character & Asset Credits / 素材と権利
 
-ずんだもんのキャラクター権利は権利者に帰属します。ユーザー提供情報によると、5種類のスプライトとアイコンは本プロジェクト用にChatGPT画像生成を用いて制作され、公開済みの第三者スプライトを直接流用していません。画像生成時の入力・参照素材とMarketplaceへの配布権限は最終確認が必要です。詳細は `docs/asset-licenses.md` を参照してください。
+ずんだもんのキャラクター権利は権利者に帰属します。ユーザー提供情報によると、5種類のスプライトとアイコンは本プロジェクト用にChatGPT画像生成を用いて制作され、第三者のイラスト・立ち絵を入力せず、公開済みの第三者スプライトを直接流用していません。スクリーンショットは自身の開発環境で撮影しました。詳細は[素材・権利台帳](docs/asset-licenses.md)を参照してください。
 
 ## Disclaimer / 免責と連絡方法
 
 本拡張機能は非公式で、公式プロジェクトとの提携・公認を示すものではありません。
 
-公開後の不具合報告・機能要望は [GitHub Issues](https://github.com/k-logic563/zunda-code/issues) で受け付けます。VS Code版・OS・再現手順・期待結果・実際の結果を記載し、ソースコード、私的なファイル名、認証情報は含めないでください。公開前はリポジトリがPrivateのため、Issuesへ外部からアクセスできることは未確認です。
+公開後の不具合報告・機能要望は [GitHub Issues](https://github.com/k-logic563/zunda-code/issues) で受け付けます。VS Code版・OS・再現手順・期待結果・実際の結果を記載し、ソースコード、私的なファイル名、認証情報は含めないでください。
 
 ## 開発
 
@@ -84,4 +82,4 @@ F5でExtension Development Hostを起動できます。開発モードのみ「Z
 
 ## English overview
 
-Zunda Code is an **unofficial, free, noncommercial fan project** for Visual Studio Code. It combines the practical **Zunda Dark** theme with **Zunda Room**, a pixel-art companion in Explorer. The character reacts to edits, saves, increases in diagnostic errors and VS Code task results. Local Japanese dialogue, click and keyboard interaction, time-of-day atmosphere, optional break suggestions and configurable motion are included. The theme works independently of the character view. The extension implements no telemetry, source-code collection or runtime network requests. The MIT license covers original software and the theme, but excludes character images, the Marketplace icon, screenshot and third-party rights. Marketplace release is pending final asset rights and public repository checks.
+Zunda Code is an **unofficial, free, noncommercial fan project** for Visual Studio Code. It combines the practical **Zunda Dark** theme with **Zunda Room**, a pixel-art companion in Explorer. The character reacts to edits, saves, increases in diagnostic errors and VS Code task results. Local Japanese dialogue, click and keyboard interaction, time-of-day atmosphere, optional break suggestions and configurable motion are included. The theme works independently of the character view. The extension implements no telemetry, source-code collection or runtime network requests. The MIT license covers original software and the theme, but excludes character images, the Marketplace icon, screenshot and third-party rights. See the [asset rights record](docs/asset-licenses.md) for provenance and use conditions.
