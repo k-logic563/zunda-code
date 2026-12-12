@@ -19,7 +19,7 @@ Zunda Codeは、ずんだもんの世界観をモチーフにした無料のVisu
 
 ## Installation / インストールと利用
 
-Marketplace掲載後は拡張機能ビューで `Zunda Code` を検索してインストールできます。ローカルでは`pnpm package`でVSIXを生成し、拡張機能ビューのメニューから「Install from VSIX...」を選べます。旧Beta版 `zunda-code-local.zunda-code` は先に無効化またはアンインストールします。既存設定は無断で変更・削除しません。
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=k-lab.zunda-code)の拡張機能ビューで `Zunda Code` を検索してインストールできます。ローカルでは配布VSIXを拡張機能ビューのメニュー「Install from VSIX...」からインストールできます。旧Beta版 `zunda-code-local.zunda-code` は先に無効化またはアンインストールします。既存設定は無断で変更・削除しません。
 
 インストール後、「Preferences: Color Theme」で **Zunda Dark** を選びます。テーマは自動適用されません。キャラクターはExplorerの **Zunda Room** を展開して表示します。設定は「Preferences: Open Settings」で `Zunda Code` を検索してください。キャラクターとセリフは個別に無効化できます。
 

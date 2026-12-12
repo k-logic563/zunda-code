@@ -698,7 +698,7 @@ https://zunko.jp/guideline.html
 - OSSライセンスによって第三者のキャラクター権利を再許諾しない
 - 公式プロジェクトと誤認させる表現を使用しない
 
-ソースコードのMITライセンス採用はユーザーが承認済み。キャラクター画像・名称・デザインなど第三者の権利はMITの対象外とし、`LICENSE`と`docs/asset-licenses.md`で範囲を管理する。著作権者表記と素材の公開権限は公開前に最終確認する。
+ソースコードのMITライセンス採用と `Copyright (c) 2026 k-lab` はユーザーが承認済み。キャラクター画像・名称・デザインなど第三者の権利はMITの対象外とし、`LICENSE`と`docs/asset-licenses.md`で範囲を管理する。素材の制作経緯と利用条件は同文書に記録する。
 
 ## 22. Development Rules for AI Agents
 
@@ -777,10 +777,8 @@ pnpm build
 
 ## 24. Project Status
 
-Current Phase: Phase 6 — 公開準備中（公開前の未解決事項あり）
+Initial Development: v0.1.0公開済み。Phase 5の性能・リソースリーク確認が未実施のため、形式上の完了判定は保留。
 
-Phase 1の開発基盤とZunda Dark、Phase 2のZunda Room表示基盤、Phase 3の状態管理とイベント連動、Phase 4のセリフと交流・時間帯演出、Phase 5の設定と品質改善を実装した。Phase 6では公開準備を進める。GUIでの完了条件と公開の権利条件は未検証であり、各Phaseを完了扱いにしない。
+Release Status: Released。Project Status: Maintenance。Next Development: Not Started。
 
-本ドキュメントに記載された機能は、実装済みであることを意味しない。
-
-各Phaseを段階的に実装・検証し、ユーザーの承認を得て次のPhaseへ進むこと。
+実装と未検証事項の詳細は`docs/roadmap.md`および`docs/release.md`を参照する。新機能は別途計画・承認してから着手する。
